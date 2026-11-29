@@ -9,3 +9,12 @@ Je besser der Tag, desto heller leuchtet die Lampe im Leuchtturm. Statistik übe
 - Motto (ZRM): Motto-Ziel, Ressourcenbild, Embodiment, Wenn-Dann-Pläne. Motto steht auf „Heute“ und in den Erinnerungen (lokal eingefügt, nicht auf dem Server).
 - Automatischer Handy-Hintergrund: App lädt 12 Varianten (Helligkeit in 10er-Stufen + Sturm) über die Edge Function `me-wallpaper` hoch und meldet die Leuchtkraft (`me_walls`). GET auf die persönliche Adresse liefert das passende Bild, z. B. für MacroDroid.
 - Rücken-Erinnerungen (9:30, 11:15, 13:30, 16:00, solange Rücken heute nicht „top“ ist) laufen über Web-Push vom sysSport-Supabase-Projekt (Tabelle `me_devices`, Funktion `me-push`, pg_cron `me-ruecken-reminders`). Übertragen wird nur die heutige Rücken-Bewertung.
+
+## Klienten (Coaching)
+
+Eine App für beides: dein persönliches me und die Ansicht für Klienten.
+- **Coach-Bereich** `coach.html` (⋯-Menü → „Klienten verwalten“): Anmeldung mit dem sysSport-Zugang, nur Admins. Klienten anlegen, Kategorien + Unterkategorien und Bewertungsstufen pflegen, Verlauf/Statistik und einzelne Tage ansehen, Link teilen, Zugang sperren, neuen Link erzeugen, Notiz (nur für dich).
+- **Klienten-Ansicht** `client.html#k=TOKEN`: Der Klient öffnet seinen Link einmal, danach startet me auf seinem Handy immer in seiner Ansicht. Er wählt Motiv (Löwe oder Leuchtturm) und Farben, schreibt sein Motto und bewertet seine Tage. Kategorien sind gesperrt.
+- Tageswert = Durchschnitt der bewerteten Kategorien; das Bild blendet von traurig (0 %) zu stark (100 %) über.
+- Daten: sysSport-Supabase, Tabellen `me_clients`, `me_client_days` (RLS: nur Admin). Klienten haben kein Konto, sie greifen über das geheime Token per RPC zu (`me_client_load`, `me_client_day`, `me_client_prefs`). Offline-Bewertungen werden nachgereicht.
+- Gemeinsamer Code: `shared.js` (Motive, Farben, Statistik), Stil `client.css`.

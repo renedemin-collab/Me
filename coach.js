@@ -1,0 +1,327 @@
+"use strict";
+// me – Coach-Bereich: Klienten anlegen, Kategorien pflegen, Verlauf ansehen.
+// Anmeldung mit dem sysSport-Zugang (Supabase Auth); Zugriff nur für Admins (RLS).
+const { iso, addDays, todayDate, esc, uid, dayLabel, DEFAULT_RATES, CAT_COLORS, SCENES, sceneById, themeFor, applyTheme,
+  catVal, dayScore, rateIdx, stats } = MeShared;
+
+const BASE = "https://iictpaiwrrnpbyxvbiyl.supabase.co";
+const KEY = "sb_publishable_1goVIveBhUOlLPlrsH9Tig_shwnLuKw";
+const SESSION_KEY = "me.coach.session";
+const $ = s => document.querySelector(s);
+
+// ---------- Anmeldung ----------
+let session = null;
+try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) {}
+function setSession(s) {
+  session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + (s.expires_in || 3600) * 1000 } : null;
+  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session)); else localStorage.removeItem(SESSION_KEY);
+}
+async function auth(grant, body) {
+  const r = await fetch(`${BASE}/auth/v1/token?grant_type=${grant}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || "Anmeldung fehlgeschlagen");
+  setSession(j); return j;
+}
+let refreshing = null;
+async function token() {
+  if (!session) throw new Error("login");
+  if (Date.now() > session.expires_at - 60000) {
+    refreshing = refreshing || auth("refresh_token", { refresh_token: session.refresh_token }).finally(() => { refreshing = null; });
+    try { await refreshing; } catch (e) { setSession(null); throw new Error("login"); }
+  }
+  return session.access_token;
+}
+async function api(path, opt = {}) {
+  const r = await fetch(`${BASE}/rest/v1/${path}`, {
+    ...opt,
+    headers: { apikey: KEY, Authorization: `Bearer ${await token()}`, "Content-Type": "application/json", ...(opt.prefer ? { Prefer: opt.prefer } : {}) },
+  });
+  if (r.status === 401) { setSession(null); throw new Error("login"); }
+  if (!r.ok) throw new Error(await r.text());
+  return r.status === 204 ? null : r.json();
+}
+
+// ---------- Daten ----------
+let clients = [];
+let daysBy = {}; // client_id -> { iso: entry }
+let curId = null;
+const cur = () => clients.find(c => c.id === curId);
+const rates = c => Array.isArray(c.rates) && c.rates.length === 4 ? c.rates : DEFAULT_RATES();
+const linkFor = c => new URL(`client.html#k=${c.token}`, location.href).href;
+
+async function loadAll() {
+  const since = iso(addDays(todayDate(), -200));
+  const [cs, ds] = await Promise.all([
+    api("me_clients?select=*&order=name"),
+    api(`me_client_days?select=client_id,day,data&day=gte.${since}`),
+  ]);
+  clients = cs; daysBy = {};
+  for (const d of ds) (daysBy[d.client_id] = daysBy[d.client_id] || {})[d.day] = d.data;
+}
+
+// ---------- Ansichten ----------
+function view(v) {
+  document.querySelectorAll(".view").forEach(x => x.classList.toggle("active", x.id === "v-" + v));
+  $("#btn-logout").hidden = v === "login";
+  $("#title").textContent = v === "client" && cur() ? cur().name : v === "login" ? "Klienten" : "Meine Klienten";
+  $("#btn-back").setAttribute("href", v === "client" ? "#" : "./");
+  scrollTo(0, 0);
+}
+$("#btn-back").addEventListener("click", ev => {
+  if ($("#v-client").classList.contains("active")) { ev.preventDefault(); curId = null; renderList(); view("list"); }
+});
+
+function renderList() {
+  const now = todayDate();
+  $("#list").innerHTML = clients.length ? clients.map(c => {
+    const days = daysBy[c.id] || {}, keys = Object.keys(days).sort();
+    const last = keys[keys.length - 1];
+    const s = stats(days, c.cats || [], rates(c), 7);
+    const lastTxt = last ? "zuletzt: " + dayLabel(new Date(last + "T12:00:00")) : c.last_seen ? "noch nichts bewertet" : "Link noch nicht geöffnet";
+    return `<button class="client-row ${c.active ? "" : "off"}" data-id="${c.id}">
+      <span class="av">${esc(c.name.trim().slice(0, 1).toUpperCase())}</span>
+      <span class="info"><b>${esc(c.name)}</b><span class="meta">${sceneById(c.scene).name} · ${(c.cats || []).length} Kategorien · ${lastTxt}${c.active ? "" : " · inaktiv"}</span></span>
+      <span class="val">${s.avg == null ? "–" : Math.round(s.avg * 100) + " %"}<small>Ø 7 Tage</small></span>
+    </button>`;
+  }).join("") : `<div class="card empty">Noch keine Klienten. Leg unten den ersten an.</div>`;
+  void now;
+}
+$("#list").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-id]"); if (!b) return;
+  openClient(b.dataset.id);
+});
+
+$("#add-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const name = $("#add-name").value.trim(); if (!name) return;
+  try {
+    const [c] = await api("me_clients", { method: "POST", prefer: "return=representation", body: JSON.stringify({
+      name, cats: [{ id: uid(), name: "Schlafen", emoji: "😴", color: CAT_COLORS[0], subs: [] }], scene: "loewe" }) });
+    clients.push(c); clients.sort((a, b) => a.name.localeCompare(b.name));
+    $("#add-name").value = "";
+    openClient(c.id, "kategorien");
+    toast("Angelegt – jetzt Kategorien festlegen");
+  } catch (e) { fail(e); }
+});
+
+// ---------- Klient ----------
+let tab = "verlauf", range = 7;
+function openClient(id, t) {
+  curId = id; tab = t || "verlauf";
+  view("client"); renderClient();
+}
+function renderClient() {
+  const c = cur(); if (!c) return;
+  applyTheme(c.theme && c.theme.bg ? c.theme : themeFor(c.scene), rates(c));
+  document.querySelectorAll("#ctabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  document.querySelectorAll(".tpane").forEach(p => { p.hidden = p.id !== "t-" + tab; });
+  if (tab === "verlauf") renderVerlauf();
+  else if (tab === "kategorien") { renderCatEditor(); renderRateEditor(); }
+  else renderZugang();
+}
+$("#ctabs").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { tab = b.dataset.t; renderClient(); } });
+
+function renderVerlauf() {
+  const c = cur(), days = daysBy[c.id] || {}, rs = rates(c), cs = c.cats || [];
+  const m = c.motto && c.motto.text && c.motto.text.trim();
+  $("#c-motto").hidden = !(c.motto_on && m);
+  if (m) $("#c-motto").innerHTML = `<p class="muted">Motto</p><p>„${esc(m)}“</p>`;
+  $("#c-stats").innerHTML = Object.keys(days).length ? stats(days, cs, rs, range).html
+    : `<div class="card empty">${c.last_seen ? "Noch keine Bewertungen." : "Der Klient hat seinen Link noch nicht geöffnet."}</div>`;
+  const rows = [];
+  for (let i = 0; i < range; i++) {
+    const d = addDays(todayDate(), -i), e = days[iso(d)];
+    if (!e) continue;
+    const sc = dayScore(e, cs);
+    const parts = cs.map(k => {
+      const v = catVal(e, k); if (v == null) return "";
+      const subs = (k.subs || []).filter(s => e[k.id] && typeof e[k.id] === "object" && typeof e[k.id][s.id] === "number")
+        .map(s => `${esc(s.name)} ${esc(rs[e[k.id][s.id]].emoji)}`);
+      return `<span title="${esc(k.name)}">${esc(k.emoji || "⭐")} ${esc(rs[rateIdx(v)].emoji)}${subs.length ? ` <small>(${subs.join(", ")})</small>` : ""}</span>`;
+    }).join("");
+    rows.push(`<div class="dayrow"><span class="d">${dayLabel(d)}</span><span class="p" style="color:${sc.g == null ? "var(--fg3)" : rs[rateIdx(sc.g * 3)].color}">${sc.g == null ? "–" : Math.round(sc.g * 100) + " %"}</span><span class="e">${parts}</span></div>`);
+  }
+  $("#c-days").innerHTML = rows.join("") || `<p class="muted" style="margin:0">In diesem Zeitraum keine Einträge.</p>`;
+}
+$("#range").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  range = +b.dataset.r;
+  document.querySelectorAll("#range button").forEach(x => x.classList.toggle("on", x === b));
+  renderVerlauf();
+});
+
+// Speichern (gesammelt, damit nicht jeder Tastendruck einen Aufruf auslöst)
+let saveT, saveFields = {};
+function patch(fields, now) {
+  const c = cur(); Object.assign(c, fields); Object.assign(saveFields, fields);
+  clearTimeout(saveT);
+  $("#saved").textContent = "Speichert …";
+  saveT = setTimeout(flush, now ? 0 : 700);
+}
+async function flush() {
+  const c = cur(), f = saveFields; saveFields = {};
+  if (!c || !Object.keys(f).length) return;
+  try {
+    await api(`me_clients?id=eq.${c.id}`, { method: "PATCH", body: JSON.stringify(f) });
+    $("#saved").textContent = "Gespeichert ✓";
+  } catch (e) { Object.assign(saveFields, f); fail(e); $("#saved").textContent = "Nicht gespeichert – Internet?"; }
+}
+addEventListener("pagehide", flush);
+
+// Kategorien-Editor
+const ccats = () => cur().cats || (cur().cats = []);
+function renderCatEditor() {
+  $("#s-cats").innerHTML = ccats().map((c, i) => `<div class="ecat" data-ci="${i}">
+      <div class="ecat-row">
+        <input class="field emoji" data-f="emoji" value="${esc(c.emoji)}" maxlength="8" aria-label="Symbol">
+        <input class="field name" data-f="name" value="${esc(c.name)}" maxlength="40" placeholder="Name der Kategorie">
+        <input type="color" data-f="color" value="${esc(c.color || "#e3a54a")}" aria-label="Farbe">
+      </div>
+      ${(c.subs || []).length ? `<div class="esubs">${c.subs.map((s, j) => `<div class="esub"><input class="field" data-sub="${j}" value="${esc(s.name)}" maxlength="40" placeholder="Unterkategorie"><button class="x" data-act="sub-del" data-sj="${j}" aria-label="Unterkategorie löschen">×</button></div>`).join("")}</div>` : ""}
+      <div class="ecat-actions">
+        <button class="btn small grow" data-act="sub-add">+ Unterkategorie</button>
+        <button class="btn small" data-act="up" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button>
+        <button class="btn small" data-act="down" ${i === ccats().length - 1 ? "disabled" : ""} aria-label="Nach unten">↓</button>
+        <button class="btn small danger" data-act="del">Löschen</button>
+      </div>
+    </div>`).join("") || `<p class="muted">Noch keine Kategorien.</p>`;
+}
+const saveCats = now => patch({ cats: ccats() }, now);
+$("#s-cats").addEventListener("input", ev => {
+  const t = ev.target, box = t.closest(".ecat"); if (!box) return;
+  const c = ccats()[+box.dataset.ci];
+  if (t.dataset.f) c[t.dataset.f] = t.value;
+  else if (t.dataset.sub != null) c.subs[+t.dataset.sub].name = t.value;
+  saveCats();
+});
+$("#s-cats").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]"); if (!b) return;
+  const i = +b.closest(".ecat").dataset.ci, list = ccats(), c = list[i], act = b.dataset.act;
+  if (act === "sub-add") {
+    (c.subs = c.subs || []).push({ id: uid(), name: "" });
+    saveCats(); renderCatEditor();
+    const ins = document.querySelectorAll(`.ecat[data-ci="${i}"] [data-sub]`); ins[ins.length - 1].focus();
+    return;
+  }
+  if (act === "sub-del") {
+    const s = c.subs[+b.dataset.sj];
+    if (s.name && !confirm(`Unterkategorie „${s.name}“ löschen? Bisherige Bewertungen dazu zählen dann nicht mehr.`)) return;
+    c.subs.splice(+b.dataset.sj, 1);
+  } else if (act === "up" && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+  else if (act === "down" && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
+  else if (act === "del") {
+    if (!confirm(`Kategorie „${c.name || "ohne Name"}“ löschen? Bisherige Bewertungen dazu zählen dann nicht mehr.`)) return;
+    list.splice(i, 1);
+  }
+  saveCats(true); renderCatEditor();
+});
+$("#cat-add").onclick = () => {
+  ccats().push({ id: uid(), name: "", emoji: "⭐", color: CAT_COLORS[ccats().length % CAT_COLORS.length], subs: [] });
+  saveCats(); renderCatEditor();
+  const ins = document.querySelectorAll("#s-cats .name"); ins[ins.length - 1].focus();
+};
+
+// Bewertungsstufen
+function renderRateEditor() {
+  $("#s-rates").innerHTML = rates(cur()).map((r, i) => `<div class="erate" data-ri="${i}">
+      <input class="field emoji" data-f="emoji" value="${esc(r.emoji)}" maxlength="8" aria-label="Symbol Stufe ${i + 1}">
+      <input class="field" data-f="label" value="${esc(r.label)}" maxlength="14" aria-label="Wort Stufe ${i + 1}">
+      <input type="color" data-f="color" value="${esc(r.color)}" aria-label="Farbe Stufe ${i + 1}">
+    </div>`).join("");
+}
+$("#s-rates").addEventListener("input", ev => {
+  const t = ev.target, row = t.closest(".erate"); if (!row || !t.dataset.f) return;
+  const rs = rates(cur()).map(r => ({ ...r }));
+  rs[+row.dataset.ri][t.dataset.f] = t.value;
+  patch({ rates: rs });
+});
+$("#rates-reset").onclick = () => { patch({ rates: null }, true); renderRateEditor(); };
+
+// Zugang
+function renderZugang() {
+  const c = cur();
+  $("#c-link").value = linkFor(c);
+  $("#btn-preview").href = linkFor(c).replace("#k=", "#preview=1&k=");
+  $("#c-name").value = c.name; $("#c-note").value = c.note || "";
+  $("#c-scene").innerHTML = SCENES.map(s => `<option value="${s.id}" ${c.scene === s.id ? "selected" : ""}>${s.name}</option>`).join("");
+  $("#c-motto-on").setAttribute("aria-checked", !!c.motto_on);
+  $("#c-active").setAttribute("aria-checked", !!c.active);
+}
+$("#c-name").addEventListener("input", ev => { const v = ev.target.value.trim(); if (v) { patch({ name: v }); $("#title").textContent = v; } });
+$("#c-note").addEventListener("input", ev => patch({ note: ev.target.value }));
+$("#c-scene").addEventListener("change", ev => { patch({ scene: ev.target.value, theme: null }, true); applyTheme(themeFor(ev.target.value), rates(cur())); });
+$("#c-motto-on").onclick = () => { patch({ motto_on: !cur().motto_on }, true); renderZugang(); };
+$("#c-active").onclick = () => {
+  if (cur().active && !confirm("Zugang sperren? Der Klient kann die App dann nicht mehr nutzen, bis du ihn wieder aktivierst.")) return;
+  patch({ active: !cur().active }, true); renderZugang();
+};
+$("#btn-copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(linkFor(cur())); toast("Link kopiert"); }
+  catch (e) { $("#c-link").select(); toast("Link markiert – jetzt kopieren"); }
+};
+$("#btn-share").onclick = async () => {
+  const c = cur(), url = linkFor(c);
+  if (navigator.share) { try { await navigator.share({ title: "me", text: "Dein persönlicher Zugang zu me – einmal öffnen und zum Home-Bildschirm hinzufügen:", url }); } catch (e) {} }
+  else $("#btn-copy").click();
+};
+$("#btn-newlink").onclick = async () => {
+  if (!confirm("Neuen Link erzeugen? Der alte Link funktioniert dann nicht mehr – auch nicht auf dem Handy des Klienten.")) return;
+  const b = new Uint8Array(18); crypto.getRandomValues(b);
+  const t = Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+  try { await api(`me_clients?id=eq.${cur().id}`, { method: "PATCH", body: JSON.stringify({ token: t }) }); cur().token = t; renderZugang(); toast("Neuer Link erzeugt"); }
+  catch (e) { fail(e); }
+};
+$("#btn-del").onclick = async () => {
+  const c = cur();
+  if (!confirm(`„${c.name}“ mit allen Einträgen endgültig löschen?`)) return;
+  if (prompt(`Zur Sicherheit den Namen eintippen: ${c.name}`) !== c.name) { toast("Nicht gelöscht"); return; }
+  try {
+    await api(`me_clients?id=eq.${c.id}`, { method: "DELETE" });
+    clients = clients.filter(x => x !== c); delete daysBy[c.id]; curId = null;
+    renderList(); view("list"); toast("Gelöscht");
+  } catch (e) { fail(e); }
+};
+
+// ---------- Allgemein ----------
+let tt;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 2400);
+}
+function fail(e) {
+  if (String(e.message) === "login") { view("login"); toast("Bitte neu anmelden"); return; }
+  console.error(e); toast("Hat nicht geklappt – Internet an?");
+}
+
+$("#login-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const btn = $("#l-btn"); btn.disabled = true; btn.textContent = "Moment …";
+  try {
+    await auth("password", { email: $("#l-mail").value.trim(), password: $("#l-pw").value });
+    $("#l-pw").value = "";
+    await start();
+  } catch (e) { toast(e.message === "Invalid login credentials" ? "E-Mail oder Passwort falsch" : e.message); }
+  btn.disabled = false; btn.textContent = "Anmelden";
+});
+$("#btn-logout").onclick = async () => {
+  if (!confirm("Abmelden?")) return;
+  await flush();
+  try { await fetch(`${BASE}/auth/v1/logout`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${await token()}` } }); } catch (e) {}
+  setSession(null); clients = []; view("login");
+};
+
+async function start() {
+  applyTheme(themeFor("loewe"), DEFAULT_RATES());
+  if (!session) { view("login"); return; }
+  try {
+    const admin = await api("rpc/is_admin", { method: "POST", body: "{}" });
+    if (!admin) { setSession(null); view("login"); toast("Dieser Zugang ist kein Admin"); return; }
+    await loadAll();
+    renderList(); view("list");
+  } catch (e) { fail(e); }
+}
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !session) return;
+  try { await loadAll(); if (curId && cur()) { if (tab === "verlauf") renderVerlauf(); } else renderList(); } catch (e) {}
+});
+start();

@@ -350,7 +350,7 @@ function renderZugang() {
   renderThemes();
   $("#c-motto-on").setAttribute("aria-checked", !!c.motto_on);
   document.querySelectorAll("[data-zrm]").forEach(b => b.setAttribute("aria-checked", !!(c.zrm || {})[b.dataset.zrm]));
-  renderResbild();
+  renderResbild(); renderMascots();
   $("#c-adhs").setAttribute("aria-checked", !!c.adhs);
   $("#c-active").setAttribute("aria-checked", !!c.active);
 }
@@ -407,6 +407,46 @@ async function shrinkImage(file, max = 1000, q = .82) {
   if (url.length > 650000) url = cv.toDataURL("image/jpeg", .6);
   return url;
 }
+// Maskottchen (bis zu 4): Bild (PNG, Transparenz bleibt), Name, wann es auftaucht, Satz
+const WHEN = { always: "immer", good: "an guten Tagen (ab 60 %)", hard: "an schweren Tagen (unter 40 %)" };
+async function shrinkPng(file, max = 420) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  return cv.toDataURL("image/png");
+}
+const mascots = () => cur().mascots || (cur().mascots = []);
+function renderMascots() {
+  const list = mascots();
+  $("#c-mascots").innerHTML = list.map((m, i) => `<div class="mascot-edit" data-mi="${i}">
+      <img src="${m.img}" alt="">
+      <div class="stack">
+        <input class="field" data-mf="name" value="${esc(m.name || "")}" maxlength="30" placeholder="Name, z. B. Wut">
+        <select class="field" data-mf="when">${Object.entries(WHEN).map(([k, l]) => `<option value="${k}" ${m.when === k ? "selected" : ""}>Zeigt sich ${l}</option>`).join("")}</select>
+        <input class="field" data-mf="text" value="${esc(m.text || "")}" maxlength="120" placeholder="Sein Satz, z. B. Ich passe auf dich auf!">
+        <button class="btn small danger" data-mdel>Entfernen</button>
+      </div></div>`).join("");
+  $("#c-mascot-add").hidden = list.length >= 4;
+}
+$("#c-mascot-file").addEventListener("change", async ev => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f || mascots().length >= 4) return;
+  try {
+    const img = await shrinkPng(f);
+    mascots().push({ id: uid(), name: "", img, when: mascots().length ? "hard" : "good", text: "" });
+    patch({ mascots: mascots() }, true); renderMascots(); toast("Maskottchen hinzugefügt – Namen eintragen");
+  } catch (e) { toast("Bild konnte nicht gelesen werden"); }
+});
+$("#c-mascots").addEventListener("input", ev => {
+  const row = ev.target.closest("[data-mi]"), f = ev.target.dataset.mf; if (!row || !f) return;
+  mascots()[+row.dataset.mi][f] = ev.target.value; patch({ mascots: mascots() });
+});
+$("#c-mascots").addEventListener("click", ev => {
+  if (!ev.target.closest("[data-mdel]")) return;
+  const i = +ev.target.closest("[data-mi]").dataset.mi;
+  if (!confirm("Maskottchen entfernen?")) return;
+  mascots().splice(i, 1); patch({ mascots: mascots() }, true); renderMascots();
+});
 function renderResbild() {
   const c = cur(), on = !!(c.zrm || {}).bild;
   $("#c-resbild").hidden = !on;

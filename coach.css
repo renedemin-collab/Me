@@ -83,3 +83,8 @@ select.field { appearance: auto; }
 .resbild-edit img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; }
 .resbild-btns { display: flex; gap: 8px; }
 .motto-show .zrm-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin: 4px 0 6px; }
+.mascot-edit { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.mascot-edit:first-child { border-top: 0; }
+.mascot-edit img { width: 84px; height: 110px; object-fit: contain; flex: none; }
+.mascot-edit .stack { flex: 1; display: grid; gap: 6px; }
+#c-mascot-add { margin-top: 10px; }

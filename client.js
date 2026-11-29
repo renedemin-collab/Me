@@ -99,7 +99,7 @@ async function pull() {
   if (!data.share && r.share && Object.keys(r.share).length) data.share = r.share; // neues Gerät: Einstellung übernehmen
   const keepMotto = data.cfg && (data.prefsPending || !shares("zrm"));
   const prefs = keepMotto ? { motto: data.cfg.motto } : {};
-  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, zrm: r.zrm || {}, resbild: r.resbild || null, routines: r.routines || [], adhs: !!r.adhs, minor: !!r.minor, consent: r.consent || null, termine: r.termine || [], ...prefs };
+  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, zrm: r.zrm || {}, resbild: r.resbild || null, mascots: r.mascots || [], routines: r.routines || [], adhs: !!r.adhs, minor: !!r.minor, consent: r.consent || null, termine: r.termine || [], ...prefs };
   data.days = days;
   save();
   return true;
@@ -291,7 +291,31 @@ function renderToday() {
   tag.render();
   renderScore();
 }
+// ---------- Maskottchen (vom Coach hochgeladen, auf jeder Seite) ----------
+// immer / an guten Tagen (ab 60 %) / an schweren Tagen (unter 40 %); noch nichts eingetragen = alle sagen Hallo
+let mascotKey = "";
+function renderMascots() {
+  const list = (cfg().mascots || []).filter(m => m && m.img);
+  const g = dayScore(dayEntry(iso(cur)), cats(), cfg().routines).g;
+  const vis = list.filter(m => g == null || m.when === "always" || (m.when === "good" && g >= .6) || (m.when === "hard" && g < .4));
+  const key = vis.map(m => m.id + m.img.length + (m.text || "") + (m.name || "")).join("|");
+  if (key === mascotKey) return;
+  mascotKey = key;
+  $("#mascots").innerHTML = vis.map((m, i) => `<button class="mascot" data-m="${esc(m.id)}" style="--d:${i * .7}s" aria-label="${esc(m.name || "Maskottchen")}"><img src="${m.img}" alt=""></button>`).join("");
+}
+$("#mascots").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-m]"); if (!b) return;
+  const m = (cfg().mascots || []).find(x => x.id === b.dataset.m); if (!m) return;
+  document.querySelectorAll(".mascot-bubble").forEach(x => x.remove());
+  const t = (m.text || "").trim() || (m.name ? `Hallo, ich bin ${m.name}!` : "Hallo!");
+  const bub = document.createElement("div"); bub.className = "mascot-bubble";
+  bub.innerHTML = `${m.name ? `<b>${esc(m.name)}</b>` : ""}${esc(t)}`;
+  b.appendChild(bub); b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop");
+  if (navigator.vibrate) navigator.vibrate(10);
+  setTimeout(() => bub.remove(), 3500);
+});
 function renderScore() {
+  renderMascots();
   const k = iso(cur), e = dayEntry(k);
   const sc = dayScore(e, cats(), cfg().routines);
   setScene(sc.g);
@@ -527,6 +551,8 @@ function show(view, keepScroll) {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
   $("#tabs").hidden = view === "nokey" || view === "consent";
+  $("#mascots").hidden = view === "nokey" || view === "consent";
+  if (view !== "nokey" && view !== "consent" && data.cfg) renderMascots();
   if (!keepScroll) window.scrollTo(0, 0);
   if (view === "stats") renderStats();
   else if (view === "tagebuch") renderTagebuch();

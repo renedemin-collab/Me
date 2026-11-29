@@ -94,3 +94,7 @@ html, body { overflow-x: hidden; }
 @supports (overflow: clip) { html, body { overflow-x: clip; } }
 .invite-lbl { margin-top: 14px; }
 .field.invite { font-size: 14px; line-height: 1.4; resize: vertical; margin: 6px 0 8px; }
+.ask summary { cursor: pointer; font-weight: 700; font-size: 16px; color: var(--fg); }
+.ask[open] { display: grid; gap: 8px; }
+.ask .muted { margin: 4px 0 0; }
+.ask-seg { position: static; margin: 0; }

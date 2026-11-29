@@ -98,6 +98,7 @@
 
   <!-- TAGEBUCH -->
   <section id="view-tagebuch" class="view">
+    <button class="tb-privacy" id="tb-privacy"></button>
     <input class="field tb-search" id="tb-search" type="search" placeholder="Im Tagebuch suchen …" autocomplete="off">
     <div id="tagebuch"></div>
   </section>
@@ -126,6 +127,20 @@
       <h3>Wenn-Dann-Pläne</h3>
       <p class="muted">Für schwierige Momente. Der Plan erscheint bei der Kategorie, sobald du dort „naja“ oder schlechter wählst.</p>
       <div id="m-plans"></div>
+    </div>
+
+    <div class="card" id="s-share">
+      <h3>Was sieht mein Coach?</h3>
+      <p class="muted">Du entscheidest. Was du nicht teilst, bleibt nur auf deinem Handy und wird nicht übertragen.</p>
+      <div class="toggle-row main"><span>Mit meinem Coach teilen</span><button class="switch" data-share="all" role="switch"><i></i></button></div>
+      <div class="share-subs" id="share-subs">
+        <div class="toggle-row"><span>Bewertungen &amp; Kraft</span><button class="switch" data-share="ratings" role="switch"><i></i></button></div>
+        <div class="toggle-row"><span>Routinen</span><button class="switch" data-share="routinen" role="switch"><i></i></button></div>
+        <div class="toggle-row"><span>Tagesabschluss &amp; Tagebuch</span><button class="switch" data-share="abschluss" role="switch"><i></i></button></div>
+        <div class="toggle-row"><span>Sorgen (Sorgenfresser)</span><button class="switch" data-share="sorgen" role="switch"><i></i></button></div>
+        <div class="toggle-row"><span>Motto &amp; ZRM</span><button class="switch" data-share="zrm" role="switch"><i></i></button></div>
+      </div>
+      <p class="muted share-note">Termine sieht dein Coach immer, damit er dich erinnern kann.</p>
     </div>
 
     <div class="card" id="s-remind">

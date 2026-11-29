@@ -6,6 +6,7 @@ const RATINGS = ["miserabel", "naja", "geht", "top"];
 const RATE_COLORS = ["var(--r0)", "var(--r1)", "var(--r2)", "var(--r3)"];
 const CATS = [
   { id: "essen", name: "Essen", sub: "Wie gut hast du gegessen?",
+    subs: [{ id: "fruehstueck", name: "Frühstück" }, { id: "mittag", name: "Mittagessen" }, { id: "abend", name: "Abendessen" }, { id: "snacks", name: "Zwischensnacks" }],
     icon: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 1.5-3 4-3 7v3h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' },
   { id: "schlafen", name: "Schlafen", sub: "Wie erholsam war die Nacht?",
     icon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' },
@@ -37,9 +38,17 @@ function save() {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 const dayEntry = k => data.days[k] || {};
+// Wert einer Rubrik (0..3). Essen: Durchschnitt der bewerteten Mahlzeiten (alte Einträge sind eine einfache Zahl).
+function catVal(e, c) {
+  const v = e[c.id];
+  if (v == null || typeof v === "number") return v;
+  const xs = Object.values(v).filter(x => x != null);
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+}
+const catById = id => CATS.find(c => c.id === id);
 function dayScore(k) {
   const e = dayEntry(k); let s = 0, n = 0;
-  for (const c of CATS) if (e[c.id] != null) { s += e[c.id]; n++; }
+  for (const c of CATS) { const v = catVal(e, c); if (v != null) { s += v; n++; } }
   return { sum: s, n, glow: s / MAX };
 }
 
@@ -66,12 +75,22 @@ function renderToday() {
   $("#day-next").disabled = iso(cur) >= iso(todayDate());
 
   $("#cats").innerHTML = CATS.map(c => {
-    const v = e[c.id];
-    return `<article class="card cat">
-      <div class="cat-head">
+    const v = catVal(e, c);
+    const head = `<div class="cat-head">
         <div class="cat-ico ${v != null ? "done" : ""}"><svg viewBox="0 0 24 24" width="22" height="22">${c.icon}</svg></div>
-        <div><h2 class="cat-title">${c.name}</h2><div class="cat-sub">${v != null ? RATINGS[v] : c.sub}</div></div>
-      </div>
+        <div><h2 class="cat-title">${c.name}</h2><div class="cat-sub">${v == null ? c.sub : (c.subs ? "Ø " : "") + RATINGS[Math.round(v)]}</div></div>
+      </div>`;
+    if (c.subs) {
+      const sv = (e[c.id] && typeof e[c.id] === "object") ? e[c.id] : {};
+      return `<article class="card cat">${head}
+        ${c.subs.map(m => `<div class="meal">
+          <div class="meal-name">${m.name}</div>
+          <div class="rates small" role="radiogroup" aria-label="${m.name}">
+            ${RATINGS.map((r, i) => `<button class="rate ${sv[m.id] === i ? "on" : ""}" data-c="${c.id}" data-s="${m.id}" data-v="${i}" role="radio" aria-checked="${sv[m.id] === i}">${r}</button>`).join("")}
+          </div></div>`).join("")}
+      </article>`;
+    }
+    return `<article class="card cat">${head}
       <div class="rates" role="radiogroup" aria-label="${c.name}">
         ${RATINGS.map((r, i) => `<button class="rate ${v === i ? "on" : ""}" data-c="${c.id}" data-v="${i}" role="radio" aria-checked="${v === i}"><span class="bulb"></span>${r}</button>`).join("")}
       </div>
@@ -91,9 +110,13 @@ function renderToday() {
 
 $("#cats").addEventListener("click", ev => {
   const b = ev.target.closest(".rate"); if (!b) return;
-  const k = iso(cur), c = b.dataset.c, v = +b.dataset.v;
+  const k = iso(cur), c = b.dataset.c, sub = b.dataset.s, v = +b.dataset.v;
   const e = { ...dayEntry(k) };
-  if (e[c] === v) delete e[c]; else e[c] = v;
+  if (sub) {
+    const m = (e[c] && typeof e[c] === "object") ? { ...e[c] } : {};
+    if (m[sub] === v) delete m[sub]; else m[sub] = v;
+    if (Object.keys(m).length) e[c] = m; else delete e[c];
+  } else if (e[c] === v) delete e[c]; else e[c] = v;
   if (Object.keys(e).length) data.days[k] = e; else delete data.days[k];
   save();
   if (navigator.vibrate) navigator.vibrate(8);
@@ -114,8 +137,9 @@ function avgGlow(days) {
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
 }
 function catStats(days, id) {
-  const vals = days.map(d => dayEntry(iso(d))[id]).filter(v => v != null);
-  const dist = [0, 0, 0, 0]; vals.forEach(v => dist[v]++);
+  const c = catById(id);
+  const vals = days.map(d => catVal(dayEntry(iso(d)), c)).filter(v => v != null);
+  const dist = [0, 0, 0, 0]; vals.forEach(v => dist[Math.round(v)]++);
   return { vals, dist, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null };
 }
 function streak() {
@@ -159,13 +183,24 @@ function barChart(days) {
 function spark(days, id) {
   const W = 320, H = 36, n = days.length, pts = [];
   days.forEach((d, i) => {
-    const v = dayEntry(iso(d))[id];
-    if (v != null) pts.push([n === 1 ? W / 2 : i / (n - 1) * W, 4 + (H - 8) * (1 - v / 3), v]);
+    const v = catVal(dayEntry(iso(d)), catById(id));
+    if (v != null) pts.push([n === 1 ? W / 2 : i / (n - 1) * W, 4 + (H - 8) * (1 - v / 3), Math.round(v)]);
   });
   if (!pts.length) return "";
   const line = pts.length > 1 ? `<polyline points="${pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" fill="none" stroke="rgba(143,176,207,.6)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : "";
   const dots = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${n > 40 ? 1.6 : 2.6}" fill="${["#5a6572", "#8d9cab", "#c9b874", "#f4c542"][p[2]]}"/>`).join("");
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${line}${dots}</svg>`;
+}
+
+// Essen: Durchschnitt je Mahlzeit
+function mealSummary(days, c) {
+  const rows = c.subs.map(m => {
+    const xs = days.map(d => dayEntry(iso(d))[c.id]).filter(v => v && typeof v === "object" && v[m.id] != null).map(v => v[m.id]);
+    if (!xs.length) return "";
+    const a = xs.reduce((x, y) => x + y, 0) / xs.length;
+    return `<div class="meal-stat"><span>${m.name}</span><b style="color:${RATE_COLORS[Math.round(a)]}">${RATINGS[Math.round(a)]}</b></div>`;
+  }).join("");
+  return rows ? `<div class="meal-stats">${rows}</div>` : "";
 }
 
 function renderStats() {
@@ -209,7 +244,7 @@ function renderStats() {
         </div>
         ${tot ? `<div class="dist">${s.dist.map((n, i) => n ? `<i style="width:${n / tot * 100}%;background:${RATE_COLORS[i]}" title="${RATINGS[i]}: ${n}"></i>` : "").join("")}</div>
         <div class="legend">${s.dist.map((n, i) => `<span style="--c:${RATE_COLORS[i]}">${RATINGS[i]} ${n}</span>`).join("")}</div>
-        ${spark(days, c.id)}` : `<p class="muted" style="margin:10px 0 0">In diesem Zeitraum noch nicht bewertet.</p>`}
+        ${spark(days, c.id)}${c.subs ? mealSummary(days, c) : ""}` : `<p class="muted" style="margin:10px 0 0">In diesem Zeitraum noch nicht bewertet.</p>`}
       </div>`;
     }).join("")}`;
 }

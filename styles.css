@@ -256,3 +256,12 @@ main {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 84px); z-index: 10;
   background: var(--gray-100); color: var(--navy); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px;
 }
+
+/* Essen: Mahlzeiten */
+.meal + .meal { margin-top: 10px; }
+.meal-name { font-size: 13px; font-weight: 600; color: var(--gray-300); margin: 0 0 5px 2px; }
+.rates.small { gap: 6px; }
+.rates.small .rate { padding: 8px 2px; font-size: 12px; border-radius: 11px; }
+.meal-stats { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--glass-line); }
+.meal-stat { display: flex; justify-content: space-between; font-size: 13px; color: var(--gray-300); }
+.meal-stat b { font-weight: 650; }

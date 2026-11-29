@@ -13,6 +13,7 @@ const CATS = [
   { id: "bewegen", name: "Bewegen", sub: "Wie viel warst du in Bewegung?",
     icon: '<circle cx="14" cy="4.5" r="1.8" fill="currentColor"/><path d="M8 21l3-6 3 2v4M10.5 12l1.5-4 3 2.5 3 .5M12 8l-4 1.5-1.5 3.5M11 15l1-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' },
   { id: "ruecken", name: "Rücken", sub: "Wie fühlt sich dein Rücken an?",
+    subs: [{ id: "dehnen", name: "Dehnen" }, { id: "physio", name: "Physio" }, { id: "zwischendurch", name: "Zwischendurch" }],
     icon: '<rect x="9" y="2.5" width="6" height="3.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="8.5" y="7.3" width="7" height="3.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="8.5" y="12.1" width="7" height="3.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="9" y="16.9" width="6" height="3.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/>' },
 ];
 const MAX = CATS.length * 3;
@@ -39,7 +40,7 @@ function save() {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 const dayEntry = k => data.days[k] || {};
-// Wert einer Rubrik (0..3). Essen: Durchschnitt der bewerteten Mahlzeiten (alte Einträge sind eine einfache Zahl).
+// Wert einer Rubrik (0..3). Essen/Rücken: Durchschnitt der bewerteten Unterpunkte (alte Einträge sind eine einfache Zahl).
 function catVal(e, c) {
   const v = e[c.id];
   if (v == null || typeof v === "number") return v;
@@ -79,7 +80,7 @@ function renderToday() {
     const v = catVal(e, c);
     const head = `<div class="cat-head">
         <div class="cat-ico ${v != null ? "done" : ""}"><svg viewBox="0 0 24 24" width="22" height="22">${c.icon}</svg></div>
-        <div><h2 class="cat-title">${c.name}</h2><div class="cat-sub">${v == null ? c.sub : (c.subs ? "Ø " : "") + RATINGS[Math.round(v)]}</div></div>
+        <div><h2 class="cat-title">${c.name}</h2><div class="cat-sub">${v == null ? c.sub : (c.subs ? "Ø " : "") + RATINGS[Math.floor(v + 1e-9)]}</div></div>
       </div>`;
     const plan = (motto().plans || {})[c.id];
     const hint = plan && v != null && v < 1.5 ? `<div class="plan-hint"><b>Dein Wenn-Dann-Plan</b>${esc(plan)}</div>` : "";
@@ -198,7 +199,7 @@ function spark(days, id) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${line}${dots}</svg>`;
 }
 
-// Essen: Durchschnitt je Mahlzeit
+// Rubriken mit Unterpunkten (Essen, Rücken): Durchschnitt je Unterpunkt
 function mealSummary(days, c) {
   const rows = c.subs.map(m => {
     const xs = days.map(d => dayEntry(iso(d))[c.id]).filter(v => v && typeof v === "object" && v[m.id] != null).map(v => v[m.id]);
@@ -382,7 +383,7 @@ async function syncRuecken() {
   const reg = pushReg(); if (!reg) return;
   const v = catVal(dayEntry(iso(todayDate())), catById("ruecken"));
   try {
-    const ok = await rpc("me_set_ruecken", { p_id: reg.id, p_token: reg.token, p_date: iso(todayDate()), p_value: v == null ? null : v });
+    const ok = await rpc("me_set_ruecken", { p_id: reg.id, p_token: reg.token, p_date: iso(todayDate()), p_value: v == null ? null : Math.floor(v + 1e-9) });
     if (ok === false) { localStorage.removeItem(PUSH_KEY); renderRemind(); }
   } catch (e) { /* offline – wird beim nächsten Öffnen nachgeholt */ }
 }

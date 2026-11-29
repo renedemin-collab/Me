@@ -44,16 +44,57 @@ const rates = () => { const r = cfg().rates; return Array.isArray(r) && r.length
 const theme = () => { const t = cfg().theme; return t && isHex(t.bg) && isHex(t.ac) ? t : themeFor(cfg().scene); };
 const dayEntry = k => data.days[k] || {};
 
+// ---------- Teilen mit dem Coach ----------
+// Der Klient entscheidet, was der Coach sieht. Nicht Geteiltes verlässt das Handy nicht (wird vor dem Senden entfernt).
+const SHARE_DEFAULT = { all: true, ratings: true, routinen: true, abschluss: true, sorgen: true, zrm: true };
+const share = () => ({ ...SHARE_DEFAULT, ...(data.share || {}) });
+const shares = key => { const s = share(); return s.all && s[key] !== false; };
+const META = ["routinen", "abschluss"];
+function forCoach(e) {
+  if (!e || !share().all) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(e)) {
+    if (k === "routinen") { if (shares("routinen")) out.routinen = v; }
+    else if (k === "abschluss") {
+      const a = {};
+      if (shares("abschluss")) for (const f of ["gut", "dank", "neu", "done"]) if (v[f] != null && v[f] !== "") a[f] = v[f];
+      if (shares("sorgen") && (v.sorgen || []).length) a.sorgen = v.sorgen;
+      if (Object.keys(a).length) out.abschluss = a;
+    } else if (shares("ratings")) out[k] = v;
+  }
+  return out;
+}
+// Server-Tag + Privates vom Handy zusammenführen
+function mergeDay(server, local) {
+  if (!local) return server;
+  if (!share().all) return local;
+  const m = { ...(server || {}) };
+  if (!shares("ratings")) for (const [k, v] of Object.entries(local)) if (!META.includes(k)) m[k] = v;
+  if (!shares("routinen") && local.routinen) m.routinen = local.routinen;
+  if ((!shares("abschluss") || !shares("sorgen")) && local.abschluss) {
+    const a = { ...(m.abschluss || {}) }, la = local.abschluss;
+    if (!shares("abschluss")) for (const f of ["gut", "dank", "neu", "done"]) if (la[f] != null) a[f] = la[f];
+    if (!shares("sorgen") && la.sorgen) a.sorgen = la.sorgen;
+    m.abschluss = a;
+  }
+  return m;
+}
+const hasPrivate = e => JSON.stringify(forCoach(e)) !== JSON.stringify(e || {});
+
 // ---------- Abgleich ----------
 let syncing = false;
 function setSync(t) { $("#sync").textContent = t; }
 async function pull() {
   const r = await rpc("me_client_load", { p_token: token });
   if (r === null) return false;
-  // Server-Einträge übernehmen, außer Tage, die hier noch nicht hochgeladen sind
-  const days = { ...(r.days || {}) };
+  // Server-Einträge übernehmen, außer Tage, die hier noch nicht hochgeladen sind; Privates bleibt vom Handy
+  const days = {};
+  for (const [k, v] of Object.entries(r.days || {})) days[k] = mergeDay(v, data.days[k]);
+  for (const [k, v] of Object.entries(data.days)) if (!(k in days) && hasPrivate(v)) days[k] = v;
   for (const k of Object.keys(data.pending)) { if (data.days[k]) days[k] = data.days[k]; else delete days[k]; }
-  const prefs = data.prefsPending && data.cfg ? { motto: data.cfg.motto } : {};
+  if (!data.share && r.share && Object.keys(r.share).length) data.share = r.share; // neues Gerät: Einstellung übernehmen
+  const keepMotto = data.cfg && (data.prefsPending || !shares("zrm"));
+  const prefs = keepMotto ? { motto: data.cfg.motto } : {};
   data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, zrm: r.zrm || {}, routines: r.routines || [], adhs: !!r.adhs, termine: r.termine || [], ...prefs };
   data.days = days;
   save();
@@ -61,13 +102,21 @@ async function pull() {
 }
 async function push() {
   for (const k of Object.keys(data.pending)) {
-    const ok = await rpc("me_client_day", { p_token: token, p_day: k, p_data: data.days[k] || {} });
+    const ok = await rpc("me_client_day", { p_token: token, p_day: k, p_data: forCoach(data.days[k] || {}) });
     if (ok === false) throw new Error("revoked");
     delete data.pending[k]; save();
   }
+  if (data.sharePending) {
+    // Einstellung melden und alle Tage neu übertragen – so verschwindet nicht mehr Geteiltes auch vom Server
+    await rpc("me_client_share", { p_token: token, p_share: share() });
+    const all = {};
+    for (const [k, v] of Object.entries(data.days)) all[k] = forCoach(v);
+    if (Object.keys(all).length) { const n = await rpc("me_client_day_bulk", { p_token: token, p_days: all }); if (n === -1) throw new Error("revoked"); }
+    data.sharePending = false; data.prefsPending = true; save();
+  }
   if (data.prefsPending) {
     const c = cfg();
-    await rpc("me_client_prefs", { p_token: token, p_scene: null, p_theme: null, p_motto: c.motto || null });
+    await rpc("me_client_prefs", { p_token: token, p_scene: null, p_theme: null, p_motto: shares("zrm") ? (c.motto || null) : {} });
     data.prefsPending = false; save();
   }
 }
@@ -306,10 +355,14 @@ $("#day-label").onclick = () => { cur = todayDate(); renderToday(); };
 
 // ---------- Tagebuch ----------
 function renderTagebuch() {
+  const sees = shares("abschluss");
+  $("#tb-privacy").hidden = coach;
+  $("#tb-privacy").innerHTML = sees ? "👁 Dein Coach kann dein Tagebuch lesen · <u>ändern</u>" : "🔒 Nur für dich – dein Coach sieht dein Tagebuch nicht · <u>ändern</u>";
   $("#tagebuch").innerHTML = MeTag.tagebuch(data.days, { search: $("#tb-search").value });
   setScene(dayScore(dayEntry(iso(todayDate())), cats(), cfg().routines).g);
 }
 $("#tb-search").addEventListener("input", renderTagebuch);
+$("#tb-privacy").addEventListener("click", () => { curView = "setup"; show("setup"); setTimeout(() => $("#s-share").scrollIntoView({ behavior: "smooth", block: "start" }), 50); });
 
 // ---------- Statistik ----------
 let range = 7;
@@ -337,7 +390,26 @@ function prefsChanged() {
   $("#saved").textContent = "Gespeichert ✓";
   st = setTimeout(() => { $("#saved").textContent = "Änderungen werden automatisch gespeichert."; sync(); }, 1200);
 }
+function renderShare() {
+  const s = share();
+  $("#s-share").hidden = coach; // die Einstellung trifft nur der Klient selbst
+  document.querySelectorAll("[data-share]").forEach(b => {
+    const k = b.dataset.share;
+    b.setAttribute("aria-checked", k === "all" ? s.all : (s.all && s[k] !== false));
+    if (k !== "all") b.disabled = !s.all;
+  });
+  $("#share-subs").classList.toggle("off", !s.all);
+}
+document.querySelectorAll("[data-share]").forEach(b => b.addEventListener("click", () => {
+  const k = b.dataset.share, s = share();
+  s[k] = !(k === "all" ? s.all : s[k] !== false);
+  data.share = s; data.sharePending = true; save();
+  renderShare();
+  toast(k === "all" ? (s.all ? "Teilen mit dem Coach an" : "Dein Coach sieht jetzt nichts mehr") : "Gespeichert");
+  clearTimeout(pushT); pushT = setTimeout(() => sync(), 600);
+}));
 function renderSetup() {
+  renderShare();
   renderRemind();
   const c = cfg();
   const z = zrm(), m = c.motto || {};

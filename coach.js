@@ -83,7 +83,7 @@ function renderList() {
     const lastTxt = last ? "zuletzt: " + dayLabel(new Date(last + "T12:00:00")) : c.last_seen ? "noch nichts bewertet" : "Link noch nicht geöffnet";
     return `<button class="client-row ${c.active ? "" : "off"}" data-id="${c.id}">
       <span class="av">${esc(c.name.trim().slice(0, 1).toUpperCase())}</span>
-      <span class="info"><b>${esc(c.name)}</b><span class="meta">${sceneById(c.scene).name} · ${(c.cats || []).length} Kategorien · ${lastTxt}${c.active ? "" : " · inaktiv"}</span></span>
+      <span class="info"><b>${esc(c.name)}</b><span class="meta">${notShared(c) === "all" ? "🔒 teilt nichts · " : notShared(c).length ? "🔒 teilt teilweise · " : ""}${sceneById(c.scene).name} · ${(c.cats || []).length} Kategorien · ${lastTxt}${c.active ? "" : " · inaktiv"}</span></span>
       <span class="val">${s.avg == null ? "–" : Math.round(s.avg * 100) + " %"}<small>Ø 7 Tage</small></span>
     </button>`;
   }).join("") : `<div class="card empty">Noch keine Klienten. Leg unten den ersten an.</div>`;
@@ -128,7 +128,18 @@ function renderClient() {
 }
 $("#ctabs").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { tab = b.dataset.t; renderClient(); } });
 
+// Was der Klient nicht mit dir teilt (er entscheidet in seiner App)
+const SHARE_LABELS = { ratings: "Bewertungen", routinen: "Routinen", abschluss: "Tagesabschluss & Tagebuch", sorgen: "Sorgen", zrm: "Motto & ZRM" };
+function notShared(c) {
+  const s = c.share || {};
+  if (s.all === false) return "all";
+  return Object.keys(SHARE_LABELS).filter(k => s[k] === false).map(k => SHARE_LABELS[k]);
+}
 function renderVerlauf() {
+  { const c = cur(), ns = notShared(c), el = $("#c-share");
+    el.hidden = !(ns === "all" || ns.length);
+    el.innerHTML = ns === "all" ? `🔒 <b>${esc(c.name)}</b> teilt gerade nichts mit dir. Einträge bleiben nur auf dem Handy.`
+      : `🔒 <b>${esc(c.name)}</b> teilt nicht: ${ns.map(esc).join(", ")}.`; }
   const c = cur(), days = daysBy[c.id] || {}, rs = rates(c), cs = c.cats || [];
   // ZRM des Klienten (nur eingeschaltete Bausteine mit Text)
   const mo = c.motto || {}, z = c.zrm || {}, t = x => (x || "").trim();

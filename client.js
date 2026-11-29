@@ -97,7 +97,7 @@ async function pull() {
   if (!data.share && r.share && Object.keys(r.share).length) data.share = r.share; // neues Gerät: Einstellung übernehmen
   const keepMotto = data.cfg && (data.prefsPending || !shares("zrm"));
   const prefs = keepMotto ? { motto: data.cfg.motto } : {};
-  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, zrm: r.zrm || {}, routines: r.routines || [], adhs: !!r.adhs, termine: r.termine || [], ...prefs };
+  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, zrm: r.zrm || {}, routines: r.routines || [], adhs: !!r.adhs, minor: !!r.minor, consent: r.consent || null, termine: r.termine || [], ...prefs };
   data.days = days;
   save();
   return true;
@@ -412,6 +412,7 @@ document.querySelectorAll("[data-share]").forEach(b => b.addEventListener("click
 }));
 function renderSetup() {
   renderShare();
+  $("#btn-revoke").hidden = coach || !(window.ME_LEGAL && window.ME_LEGAL.ready && cfg().consent && !cfg().consent.revoked);
   renderRemind();
   const c = cfg();
   const z = zrm(), m = c.motto || {};
@@ -513,7 +514,7 @@ $("#btn-logout").onclick = async () => {
 function show(view, keepScroll) {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
-  $("#tabs").hidden = view === "nokey";
+  $("#tabs").hidden = view === "nokey" || view === "consent";
   if (!keepScroll) window.scrollTo(0, 0);
   if (view === "stats") renderStats();
   else if (view === "tagebuch") renderTagebuch();
@@ -524,7 +525,56 @@ let curView = "today";
 $("#tabs").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (b) { curView = b.dataset.view; show(curView); }
 });
-function render(keepScroll) { applyTheme(); resolveScene(); show(curView, keepScroll); }
+function render(keepScroll) {
+  applyTheme(); resolveScene();
+  if (needConsent()) { renderConsent(); show("consent"); setScene(null); return; }
+  show(curView, keepScroll);
+}
+
+// ---------- Einwilligung (Art. 9 DSGVO) ----------
+// Erst aktiv, wenn in legal.js die Angaben zum Verantwortlichen stehen. Der Coach (Ansicht des Klienten) wird nicht gefragt.
+function needConsent() {
+  const L = window.ME_LEGAL, c = cfg().consent;
+  return !!(L && L.ready && !coach && data.cfg && (!c || c.revoked || c.version !== L.version));
+}
+function renderConsent() {
+  const minor = !!cfg().minor, name = (cfg().name || "").split(" ")[0];
+  $("#cs-title").textContent = minor ? "Einwilligung der Eltern" : "Bevor es losgeht";
+  $("#cs-intro").textContent = minor
+    ? `${name || "Dein Kind"} nutzt „me“ im Coaching. Weil ${name || "es"} noch nicht 16 ist, braucht es die Einwilligung eines Elternteils.`
+    : `Hallo${name ? " " + name : ""}! „me“ begleitet dein Coaching. Kurz das Wichtigste zum Datenschutz:`;
+  $("#cs-parent").hidden = !minor;
+  $("#cs-check-text").textContent = minor
+    ? "Ich bin erziehungsberechtigt und willige ein, dass die Angaben meines Kindes – auch zur Gesundheit – wie in den Datenschutzhinweisen beschrieben verarbeitet werden. Ich kann jederzeit widerrufen."
+    : "Ich willige ein, dass meine Angaben – auch zur Gesundheit – wie in den Datenschutzhinweisen beschrieben verarbeitet werden. Ich kann jederzeit widerrufen.";
+  checkConsent();
+}
+function checkConsent() {
+  $("#cs-go").disabled = !$("#cs-ok").checked || (cfg().minor && !$("#cs-parent-name").value.trim());
+}
+$("#cs-ok").addEventListener("change", checkConsent);
+$("#cs-parent-name").addEventListener("input", checkConsent);
+$("#cs-go").onclick = async () => {
+  const minor = !!cfg().minor;
+  const c = { version: window.ME_LEGAL.version, by: minor ? "parent" : "self", ...(minor ? { parent: $("#cs-parent-name").value.trim().slice(0, 80) } : {}) };
+  $("#cs-go").disabled = true;
+  try {
+    const ok = await rpc("me_client_consent", { p_token: token, p_consent: c });
+    if (ok === false) throw new Error("x");
+    data.cfg.consent = { ...c, at: new Date().toISOString() }; save();
+    toast("Danke – los geht's!"); render();
+  } catch (e) { toast("Hat nicht geklappt – Internet an?"); checkConsent(); }
+};
+$("#btn-revoke").onclick = async () => {
+  if (!confirm("Einwilligung widerrufen? Dein Coach sieht dann nichts mehr, alles Geteilte wird vom Server gelöscht. Deine Einträge bleiben auf deinem Handy.")) return;
+  try {
+    const s = share(); s.all = false; data.share = s; data.sharePending = true; save();
+    await sync();
+    await rpc("me_client_consent", { p_token: token, p_consent: { version: window.ME_LEGAL.version, revoked: true } });
+    data.cfg.consent = { revoked: true }; save();
+    toast("Einwilligung widerrufen"); render();
+  } catch (e) { toast("Hat nicht geklappt – Internet an?"); }
+};
 
 let tt;
 function toast(msg) {

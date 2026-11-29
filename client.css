@@ -398,3 +398,14 @@ body.as-coach #view-stats, body.as-coach #view-setup, body.as-coach #view-tagebu
 .share-note { margin: 10px 0 0; }
 .tb-privacy { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--glass); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; color: var(--fg2); font: inherit; font-size: 13px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .tb-privacy u { color: var(--ac); text-decoration: none; font-weight: 650; }
+
+/* Einwilligung */
+#view-consent .consent { margin-top: 22vh; }
+.consent h3 { font: 600 22px/1.2 Georgia, serif; margin-bottom: 8px; }
+.consent p { margin: 0 0 10px; color: var(--fg2); }
+.cs-list { margin: 0 0 10px; padding-left: 20px; color: var(--fg2); font-size: 14px; display: grid; gap: 4px; }
+.cs-list b { color: var(--fg); }
+.consent a { color: var(--ac); font-weight: 650; }
+.lbl-c { display: block; font-size: 13px; font-weight: 650; color: var(--fg2); margin: 4px 0 6px; }
+.cs-check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; font-size: 14px; color: var(--fg); }
+.cs-check input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--ac); }

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0c0c">
+<meta name="referrer" content="no-referrer">
+<title>me · Datenschutz</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0f0d0b; color: #ece6dd; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 20px) 18px 60px; }
+  .brand { display: flex; align-items: baseline; gap: 8px; margin-bottom: 18px; }
+  .brand b { font: 600 28px/1 Georgia, serif; }
+  .brand b::after { content: "."; color: #C4161C; }
+  .brand span { font-size: 13px; color: #a99f92; }
+  h1 { font: 600 26px/1.25 Georgia, serif; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 26px 0 6px; color: #fff; }
+  p, li { color: #d6cfc5; }
+  ul { padding-left: 20px; }
+  .muted { color: #a99f92; font-size: 14px; }
+  .box { border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,.04); }
+  .todo { border-color: #C4161C; }
+  a { color: #f0b23a; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  th { color: #fff; }
+  .back { display: inline-block; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><b>me</b><span>by sysSport</span></div>
+  <h1>Datenschutzhinweise für die App „me“</h1>
+  <p class="muted">Stand: <span data-l="version"></span></p>
+  <div class="box todo" id="todo" hidden>Die Angaben zum Verantwortlichen werden gerade ergänzt.</div>
+
+  <h2>1. Wer ist verantwortlich?</h2>
+  <p><span data-l="company"></span><br><span data-l="address"></span><br>E-Mail: <a data-l="email" data-mail></a></p>
+  <p><span data-l="contactRole"></span>: <span data-l="contact"></span>, erreichbar unter derselben Adresse.</p>
+
+  <h2>2. Worum geht es?</h2>
+  <p>„me“ begleitet dein Coaching. Du bewertest jeden Tag kurz, wie es dir in bestimmten Bereichen geht (z. B. Schlafen, Schule, Bewegung), hakst Routinen ab, beantwortest abends drei Fragen (Tagesabschluss) und kannst Sorgen „füttern“. Dein Coach kann – wenn du das erlaubst – sehen, wie es dir geht, und dich so besser begleiten.</p>
+
+  <h2>3. Welche Daten werden verarbeitet?</h2>
+  <ul>
+    <li><b>Zugang:</b> dein Name oder Kürzel und ein geheimer, persönlicher Link. Du brauchst kein Konto, keine E-Mail-Adresse und kein Passwort.</li>
+    <li><b>Deine Einträge:</b> Bewertungen, Routinen, Antworten im Tagesabschluss/Tagebuch, Sorgen, dein Motto und deine ZRM-Texte (Ressourcenbild, Bewegung, Wenn-Dann-Pläne).</li>
+    <li><b>Termine</b> (falls freigeschaltet): Titel, Datum, Uhrzeit, Notiz.</li>
+    <li><b>Erinnerungen</b> (nur wenn du sie einschaltest): eine technische Push-Adresse deines Geräts und deine gewählten Uhrzeiten.</li>
+    <li><b>Technisch:</b> wann du die App zuletzt geöffnet hast.</li>
+  </ul>
+  <p>Angaben dazu, wie es dir geht (Stimmung, Schlaf, Sorgen, ggf. Termine wie Arztbesuche), können <b>Gesundheitsdaten</b> sein. Diese verarbeiten wir nur mit deiner ausdrücklichen Einwilligung.</p>
+
+  <h2>4. Wo liegen die Daten – und wer sieht sie?</h2>
+  <table>
+    <tr><th>Ort</th><th>Was</th><th>Wer sieht es</th></tr>
+    <tr><td>Dein Handy</td><td>alle deine Einträge</td><td>nur du</td></tr>
+    <tr><td>Server (Supabase, Rechenzentrum in Irland/EU)</td><td>nur das, was du mit deinem Coach teilst, sowie Termine und Einstellungen</td><td>nur dein Coach</td></tr>
+  </table>
+  <p><b>Du entscheidest selbst</b>, was dein Coach sieht: In der App unter <i>Einstellen → „Was sieht mein Coach?“</i> kannst du alles oder einzelne Bereiche (Bewertungen, Routinen, Tagesabschluss/Tagebuch, Sorgen, Motto/ZRM) ausschalten. Was du nicht teilst, wird gar nicht erst übertragen und bleibt nur auf deinem Handy. Schaltest du etwas aus, wird es auch vom Server gelöscht. Termine sieht dein Coach immer, damit er dich daran erinnern kann.</p>
+
+  <h2>5. Wofür und auf welcher Grundlage?</h2>
+  <p>Wir verarbeiten deine Daten, um dein Coaching zu begleiten und dich – wenn du willst – zu erinnern. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Bei Kindern und Jugendlichen unter 16 Jahren willigt ein Elternteil bzw. eine erziehungsberechtigte Person ein.</p>
+
+  <h2>6. Dienstleister</h2>
+  <ul>
+    <li><b>Supabase</b> (Supabase Inc., USA) betreibt die Datenbank; die Daten liegen in einem Rechenzentrum in Irland (EU). Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung; für mögliche Zugriffe aus den USA gelten EU-Standardvertragsklauseln.</li>
+    <li><b>GitHub Pages</b> (GitHub Inc., USA) stellt nur die App-Dateien (Seiten, Bilder) bereit. Dabei wird technisch deine IP-Adresse verarbeitet; deine Einträge laufen nicht über GitHub.</li>
+    <li><b>Push-Dienste</b> deines Handys (z. B. Google, Apple, Mozilla) stellen Erinnerungen zu. Der Inhalt der Erinnerung ist dabei verschlüsselt.</li>
+  </ul>
+  <p>Es gibt keine Werbung, kein Tracking und keine Weitergabe an Dritte. Schriften werden nicht von fremden Servern geladen.</p>
+
+  <h2>7. Wie lange?</h2>
+  <p>Tageseinträge und Termine werden nach <b>12 Monaten</b> automatisch gelöscht – auf dem Server und auf deinem Handy. Endet das Coaching, löscht dein Coach deinen Zugang mit allen Daten. Meldest du dich in der App ab, werden die Daten auf deinem Handy gelöscht.</p>
+
+  <h2>8. Deine Rechte</h2>
+  <p>Du kannst jederzeit Auskunft verlangen, Daten berichtigen oder löschen lassen, die Verarbeitung einschränken lassen und deine Daten in einem gängigen Format erhalten. Du kannst deine <b>Einwilligung jederzeit widerrufen</b> – in der App unter <i>Einstellen</i> oder formlos per E-Mail. Der Widerruf gilt für die Zukunft. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+
+  <a class="back" href="./" onclick="if (history.length > 1) { history.back(); return false; }">← zurück zur App</a>
+</main>
+<script src="legal.js"></script>
+<script>
+  const L = window.ME_LEGAL;
+  document.querySelectorAll("[data-l]").forEach(el => {
+    const v = L[el.dataset.l] || "…";
+    if (el.hasAttribute("data-mail")) { el.textContent = v; if (L.email) el.href = "mailto:" + L.email; }
+    else el.textContent = el.dataset.l === "version" ? new Date(v).toLocaleDateString("de-DE") : v;
+  });
+  document.getElementById("todo").hidden = L.ready;
+</script>
+</body>
+</html>

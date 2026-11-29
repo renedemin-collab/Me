@@ -35,6 +35,8 @@ function load() {
   return null;
 }
 let data = load() || { token, cfg: null, days: {}, pending: {}, prefsPending: false };
+// Löschfrist 12 Monate – auch auf dem Handy (gleiche Frist wie auf dem Server)
+{ const limit = iso(addDays(todayDate(), -365)); for (const k of Object.keys(data.days || {})) if (k < limit) delete data.days[k]; }
 function save() {
   try { store.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) { toast("Speichern fehlgeschlagen"); }
 }

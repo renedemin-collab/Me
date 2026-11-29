@@ -411,8 +411,8 @@ async function start() {
   applyTheme(themeFor("loewe"), DEFAULT_RATES());
   if (!session) { view("login"); return; }
   try {
-    const admin = await api("rpc/is_admin", { method: "POST", body: "{}" });
-    if (!admin) { setSession(null); view("login"); toast("Dieser Zugang ist kein Admin"); return; }
+    const admin = await api("rpc/me_is_coach", { method: "POST", body: "{}" });
+    if (!admin) { setSession(null); view("login"); toast("Dieser Zugang hat keinen Zugriff auf die Klienten"); return; }
     await loadAll();
     renderList(); view("list");
     const back = new URLSearchParams(location.hash.slice(1)).get("c");

@@ -9,6 +9,7 @@
 <title>me · Klienten</title>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="client.css">
+<link rel="stylesheet" href="tag.css">
 <link rel="stylesheet" href="coach.css">
 </head>
 <body class="coach">
@@ -52,6 +53,7 @@
     <div class="seg tabs2" id="ctabs">
       <button data-t="verlauf" class="on">Verlauf</button>
       <button data-t="kategorien">Kategorien</button>
+      <button data-t="termine" id="ctab-termine" hidden>Termine</button>
       <button data-t="zugang">Zugang</button>
     </div>
 
@@ -87,6 +89,10 @@
       <p class="saved" id="saved">Änderungen werden automatisch gespeichert.</p>
     </div>
 
+    <div id="t-termine" class="tpane" hidden>
+      <div id="c-termine"></div>
+    </div>
+
     <div id="t-zugang" class="tpane" hidden>
       <div class="card">
         <h3>Persönlicher Link</h3>
@@ -108,6 +114,7 @@
             <div class="themes" id="c-themes"></div></div>
           <div class="color-row"><span>Akzent</span><input type="color" id="c-accent"></div>
           <div class="color-row"><span>Hintergrund</span><input type="color" id="c-bg"></div>
+          <div class="toggle-row"><span>Modul ADHS (Termine &amp; Erinnerungen)</span><button class="switch" id="c-adhs" role="switch" aria-checked="false"><i></i></button></div>
           <div class="toggle-row"><span>Motto anzeigen</span><button class="switch" id="c-motto-on" role="switch" aria-checked="true"><i></i></button></div>
           <div class="toggle-row"><span>Zugang aktiv</span><button class="switch" id="c-active" role="switch" aria-checked="true"><i></i></button></div>
           <label class="lbl">Notiz (sieht nur du)<textarea class="field" id="c-note" rows="3"></textarea></label>
@@ -124,6 +131,7 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="shared.js"></script>
+<script src="termine.js"></script>
 <script src="coach.js"></script>
 </body>
 </html>

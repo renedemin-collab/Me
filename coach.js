@@ -52,11 +52,13 @@ const linkFor = c => new URL(`client.html#k=${c.token}`, location.href).href;
 
 async function loadAll() {
   const since = iso(addDays(todayDate(), -200));
-  const [cs, ds] = await Promise.all([
+  const [cs, ds, ts] = await Promise.all([
     api("me_clients?select=*&order=name"),
     api(`me_client_days?select=client_id,day,data&day=gte.${since}`),
+    api(`me_client_termine?select=*&day=gte.${iso(addDays(todayDate(), -30))}&order=day`),
   ]);
   clients = cs; daysBy = {};
+  for (const c of clients) c.termine = ts.filter(t => t.client_id === c.id);
   for (const d of ds) (daysBy[d.client_id] = daysBy[d.client_id] || {})[d.day] = d.data;
 }
 
@@ -113,12 +115,15 @@ function openClient(id, t) {
 }
 function renderClient() {
   const c = cur(); if (!c) return;
+  $("#ctab-termine").hidden = !c.adhs;
+  if (tab === "termine" && !c.adhs) tab = "verlauf";
   $("#btn-preview").href = `client.html#coach=1&c=${encodeURIComponent(c.id)}&k=${c.token}`;
   applyTheme(themeOf(c), rates(c));
   document.querySelectorAll("#ctabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   document.querySelectorAll(".tpane").forEach(p => { p.hidden = p.id !== "t-" + tab; });
   if (tab === "verlauf") renderVerlauf();
   else if (tab === "kategorien") { renderCatEditor(); renderRoutineEditor(); renderRateEditor(); }
+  else if (tab === "termine") tmCoach.render();
   else renderZugang();
 }
 $("#ctabs").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { tab = b.dataset.t; renderClient(); } });
@@ -156,6 +161,23 @@ $("#range").addEventListener("click", ev => {
   range = +b.dataset.r;
   document.querySelectorAll("#range button").forEach(x => x.classList.toggle("on", x === b));
   renderVerlauf();
+});
+
+// Termine (Modul ADHS): Coach trägt ein, ändert, hakt ab
+const tmCoach = MeTermine.create($("#c-termine"), {
+  who: "coach", list: () => (cur() && cur().termine) || [], toast: t => toast(t),
+  save: async t => {
+    const c = cur(), body = { day: t.day, time: t.time, title: t.title, note: t.note };
+    if (t.id) {
+      const [row] = await api(`me_client_termine?id=eq.${t.id}`, { method: "PATCH", prefer: "return=representation", body: JSON.stringify({ ...body, updated_at: new Date().toISOString() }) });
+      c.termine = c.termine.map(x => x.id === row.id ? row : x);
+    } else {
+      const [row] = await api("me_client_termine", { method: "POST", prefer: "return=representation", body: JSON.stringify({ ...body, client_id: c.id, by_coach: true }) });
+      c.termine.push(row);
+    }
+  },
+  del: async id => { await api(`me_client_termine?id=eq.${id}`, { method: "DELETE" }); cur().termine = cur().termine.filter(x => x.id !== id); },
+  done: async (id, d) => { await api(`me_client_termine?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ done: d }) }); const t = cur().termine.find(x => x.id === id); if (t) t.done = d; },
 });
 
 // Speichern (gesammelt, damit nicht jeder Tastendruck einen Aufruf auslöst)
@@ -289,6 +311,7 @@ function renderZugang() {
   $("#c-scene").innerHTML = SCENES.map(s => `<option value="${s.id}" ${c.scene === s.id ? "selected" : ""}>${s.name}</option>`).join("");
   renderThemes();
   $("#c-motto-on").setAttribute("aria-checked", !!c.motto_on);
+  $("#c-adhs").setAttribute("aria-checked", !!c.adhs);
   $("#c-active").setAttribute("aria-checked", !!c.active);
 }
 $("#c-name").addEventListener("input", ev => { const v = ev.target.value.trim(); if (v) { patch({ name: v }); $("#title").textContent = v; } });
@@ -303,6 +326,7 @@ function setTheme(t) { patch({ theme: t }); applyTheme(themeOf(cur()), rates(cur
 $("#c-themes").addEventListener("click", ev => { const b = ev.target.closest("[data-theme]"); if (!b) return; const x = THEMES.find(y => y.id === b.dataset.theme); setTheme({ bg: x.bg, ac: x.ac }); });
 $("#c-accent").addEventListener("input", ev => setTheme({ ...themeOf(cur()), ac: ev.target.value }));
 $("#c-bg").addEventListener("input", ev => setTheme({ ...themeOf(cur()), bg: ev.target.value }));
+$("#c-adhs").onclick = () => { patch({ adhs: !cur().adhs }, true); renderZugang(); $("#ctab-termine").hidden = !cur().adhs; };
 $("#c-motto-on").onclick = () => { patch({ motto_on: !cur().motto_on }, true); renderZugang(); };
 $("#c-active").onclick = () => {
   if (cur().active && !confirm("Zugang sperren? Der Klient kann die App dann nicht mehr nutzen, bis du ihn wieder aktivierst.")) return;

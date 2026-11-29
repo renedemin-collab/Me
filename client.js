@@ -54,7 +54,7 @@ async function pull() {
   const days = { ...(r.days || {}) };
   for (const k of Object.keys(data.pending)) { if (data.days[k]) days[k] = data.days[k]; else delete days[k]; }
   const prefs = data.prefsPending && data.cfg ? { motto: data.cfg.motto } : {};
-  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, routines: r.routines || [], ...prefs };
+  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, routines: r.routines || [], adhs: !!r.adhs, termine: r.termine || [], ...prefs };
   data.days = days;
   save();
   return true;
@@ -83,7 +83,7 @@ async function sync(first) {
     setSync(Object.keys(data.pending).length ? "Noch nicht alles übertragen" : "");
     const typing = document.activeElement && document.activeElement.tagName === "TEXTAREA";
     if (first) render();
-    else if (!typing && !tag.isFeeding() && !document.querySelector("#view-setup.active")) render(true);
+    else if (!typing && !tag.isFeeding() && !tm.isEditing() && !document.querySelector("#view-setup.active")) render(true);
   } catch (e) {
     if (String(e.message) === "revoked") { revoked(); return; }
     setSync(Object.keys(data.pending).length ? "Offline – wird übertragen, sobald Internet da ist" : "");
@@ -209,6 +209,8 @@ function renderToday() {
     return `<article class="card cat">${head}${rateButtons(c, null, typeof e[c.id] === "number" ? e[c.id] : null)}</article>`;
   }).join("") : `<div class="card empty">Dein Coach hat noch keine Kategorien für dich angelegt.</div>`;
 
+  renderBanner();
+  if (cfg().adhs) tm.render(); else $("#termine").innerHTML = "";
   tag.render();
   renderScore();
 }
@@ -237,6 +239,35 @@ let abForce = false; // Coach: Tagesabschluss auch vor 19 Uhr zeigen
 const tag = MeTag.create($("#tag"), {
   key: () => iso(cur), entry: dayEntry, save: setDay, changed: () => renderScore(),
   routines: () => cfg().routines || [], force: () => abForce, toast: t => toast(t),
+  abschlussExtra: k => cfg().adhs && k === iso(todayDate()) ? MeTermine.ahead(cfg().termine) : "",
+});
+
+// ---------- Termine (Modul ADHS, vom Coach freigeschaltet) ----------
+const termine = () => cfg().termine || (data.cfg ? (data.cfg.termine = []) : []);
+function upsertTermin(row) {
+  const list = termine(), i = list.findIndex(x => x.id === row.id);
+  if (i >= 0) list[i] = row; else list.push(row);
+  save();
+}
+const tm = MeTermine.create($("#termine"), {
+  who: "client", list: termine, toast: t => toast(t), changed: () => renderBanner(),
+  save: async t => {
+    const row = await rpc("me_client_termin_save", { p_token: token, p_id: t.id, p_day: t.day, p_time: t.time, p_title: t.title, p_note: t.note });
+    if (!row) throw new Error("off");
+    upsertTermin(row);
+  },
+  del: async id => { await rpc("me_client_termin_delete", { p_token: token, p_id: id }); data.cfg.termine = termine().filter(x => x.id !== id); save(); },
+  done: async (id, d) => { await rpc("me_client_termin_done", { p_token: token, p_id: id, p_done: d }); const t = termine().find(x => x.id === id); if (t) t.done = d; save(); },
+});
+function renderBanner() {
+  const on = cfg().adhs && iso(cur) === iso(todayDate());
+  $("#tm-banner").innerHTML = on ? MeTermine.todayBanner(termine()) : "";
+}
+$("#tm-banner").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-tm-done]"); if (!b) return;
+  try { await rpc("me_client_termin_done", { p_token: token, p_id: b.dataset.tmDone, p_done: true }); const t = termine().find(x => x.id === b.dataset.tmDone); if (t) t.done = true; save(); toast("Erledigt ✓"); }
+  catch (e) { toast("Hat nicht geklappt – Internet an?"); }
+  renderBanner(); tm.render();
 });
 $("#cats").addEventListener("click", ev => {
   const b = ev.target.closest(".rate"); if (!b) return;

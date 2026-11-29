@@ -292,12 +292,13 @@ function renderToday() {
   renderScore();
 }
 // ---------- Maskottchen (vom Coach hochgeladen, auf jeder Seite) ----------
-// immer / an guten Tagen (ab 60 %) / an schweren Tagen (unter 40 %); noch nichts eingetragen = alle sagen Hallo
+// immer / an guten Tagen (ab 60 %) / an schweren Tagen (unter 40 %); erst sichtbar, sobald am Tag etwas eingetragen ist
 let mascotKey = "";
 function renderMascots() {
   const list = (cfg().mascots || []).filter(m => m && m.img);
   const g = dayScore(dayEntry(iso(cur)), cats(), cfg().routines).g;
-  const vis = list.filter(m => g == null || m.when === "always" || (m.when === "good" && g >= .6) || (m.when === "hard" && g < .4));
+  // Noch nichts eingetragen (z. B. neuer Tag): keine Maskottchen
+  const vis = g == null ? [] : list.filter(m => m.when === "always" || (m.when === "good" && g >= .6) || (m.when === "hard" && g < .4));
   const key = vis.map(m => m.id + m.img.length + (m.text || "") + (m.name || "")).join("|");
   if (key === mascotKey) return;
   mascotKey = key;

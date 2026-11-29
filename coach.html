@@ -122,6 +122,13 @@
           <div class="lbl">ZRM-Bausteine (einzeln, je nachdem was ihr gemacht habt)</div>
           <div class="toggle-row"><span>Motto-Ziel</span><button class="switch" id="c-motto-on" role="switch" aria-checked="true"><i></i></button></div>
           <div class="toggle-row"><span>Ressourcenbild</span><button class="switch" data-zrm="bild" role="switch" aria-checked="false"><i></i></button></div>
+          <div class="resbild-edit" id="c-resbild">
+            <img id="c-resbild-img" alt="Ressourcenbild" hidden>
+            <div class="resbild-btns">
+              <label class="btn small">Bild hochladen<input type="file" accept="image/*" id="c-resbild-file" hidden></label>
+              <button class="btn small danger" id="c-resbild-del" hidden>Entfernen</button>
+            </div>
+          </div>
           <div class="toggle-row"><span>Embodiment (Motto im Körper)</span><button class="switch" data-zrm="body" role="switch" aria-checked="false"><i></i></button></div>
           <div class="toggle-row"><span>Wenn-Dann-Pläne</span><button class="switch" data-zrm="plans" role="switch" aria-checked="false"><i></i></button></div>
           <div class="toggle-row"><span>Zugang aktiv</span><button class="switch" id="c-active" role="switch" aria-checked="true"><i></i></button></div>

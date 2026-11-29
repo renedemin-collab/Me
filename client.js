@@ -99,7 +99,7 @@ async function pull() {
   if (!data.share && r.share && Object.keys(r.share).length) data.share = r.share; // neues Gerät: Einstellung übernehmen
   const keepMotto = data.cfg && (data.prefsPending || !shares("zrm"));
   const prefs = keepMotto ? { motto: data.cfg.motto } : {};
-  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, zrm: r.zrm || {}, routines: r.routines || [], adhs: !!r.adhs, minor: !!r.minor, consent: r.consent || null, termine: r.termine || [], ...prefs };
+  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, zrm: r.zrm || {}, resbild: r.resbild || null, routines: r.routines || [], adhs: !!r.adhs, minor: !!r.minor, consent: r.consent || null, termine: r.termine || [], ...prefs };
   data.days = days;
   save();
   return true;
@@ -236,7 +236,8 @@ function rateButtons(c, sub, val, small) {
 }
 function renderMotto() {
   const el = $("#motto-card"), m = cfg().motto || {}, z = zrm(), on = cfg().motto_on;
-  const bild = z.bild && (m.bild || "").trim(), body = z.body && (m.body || "").trim();
+  const img = z.bild && cfg().resbild;
+  const bild = z.bild && ((m.bild || "").trim() || (img ? " " : "")), body = z.body && (m.body || "").trim();
   if (!on && (bild || body)) {
     el.hidden = false;
     el.innerHTML = `<div class="motto-actions">${bild ? `<button class="pill ${mottoShow === "bild" ? "on" : ""}" data-act="bild">Mein Bild</button>` : ""}${body ? `<button class="pill ${mottoShow === "body" ? "on" : ""}" data-act="body">Im Körper</button>` : ""}</div>${mottoExtra(bild, body)}`;
@@ -251,7 +252,7 @@ function renderMotto() {
 }
 let mottoShow = "";
 const zrm = () => cfg().zrm || {};
-const mottoExtra = (bild, body) => mottoShow === "bild" && bild ? `<p class="motto-body">${esc(bild)}</p>` : mottoShow === "body" && body ? `<p class="motto-body">${esc(body)}</p>` : "";
+const mottoExtra = (bild, body) => mottoShow === "bild" && bild ? `<div class="motto-body">${cfg().resbild ? `<img class="resbild-big" src="${cfg().resbild}" alt="Mein Ressourcenbild">` : ""}${bild.trim() ? `<p>${esc(bild.trim())}</p>` : ""}</div>` : mottoShow === "body" && body ? `<p class="motto-body">${esc(body)}</p>` : "";
 $("#motto-card").addEventListener("click", ev => {
   const b = ev.target.closest("[data-act]"); if (!b) return;
   if (b.dataset.act === "edit") return show("setup");
@@ -430,7 +431,8 @@ function renderSetup() {
   if (document.activeElement !== $("#m-text")) $("#m-text").value = m.text || "";
   if (document.activeElement !== $("#m-bild")) $("#m-bild").value = m.bild || "";
   if (document.activeElement !== $("#m-body")) $("#m-body").value = m.body || "";
-  $("#m-bild-img").src = sceneById(c.scene).strong.src;
+  // Ressourcenbild aus dem ZRM (vom Coach hochgeladen); ohne Bild nur die Frage
+  $("#m-bild-img").hidden = !c.resbild; if (c.resbild) $("#m-bild-img").src = c.resbild;
   if (z.plans && !$("#m-plans").contains(document.activeElement)) $("#m-plans").innerHTML = cats().map(k => `<div class="plan-row"><label for="p-${esc(k.id)}">${esc(k.name)}</label>
     <textarea class="field" rows="2" id="p-${esc(k.id)}" data-plan="${esc(k.id)}" placeholder="Wenn …, dann …">${esc((m.plans || {})[k.id] || "")}</textarea></div>`).join("") || `<p class="muted">Noch keine Kategorien.</p>`;
   $("#s-cats").innerHTML = cats().map(k => `<div class="cat-line"><span class="cat-ico" style="--cc:${esc(k.color)}">${catIcon(k, 20)}</span><div><b>${esc(k.name)}</b>${(k.subs || []).length ? `<div class="muted" style="margin:0">${k.subs.map(s => esc(s.name)).join(" · ")}</div>` : ""}</div></div>`).join("") || `<p class="muted">Noch keine.</p>`;

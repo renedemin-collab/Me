@@ -398,11 +398,37 @@ $("#c-save-theme").onclick = async () => {
 $("#c-adhs").onclick = () => { patch({ adhs: !cur().adhs }, true); renderZugang(); $("#ctab-termine").hidden = !cur().adhs; };
 document.querySelectorAll("[data-zrm]").forEach(b => { b.onclick = () => { const z = { ...(cur().zrm || {}) }; z[b.dataset.zrm] = !z[b.dataset.zrm]; patch({ zrm: z }, true); renderZugang(); }; });
 // ZRM-Ressourcenbild: hochladen (verkleinert auf max. 1000 px, JPEG) und beim Klienten zeigen
+// Bild robust einlesen: erst createImageBitmap, sonst über <img> (Objekt-URL, dann Daten-URL)
+const readDataUrl = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("img")); i.src = src; });
+async function decodeImage(file) {
+  try { return await createImageBitmap(file); } catch (e) {}
+  const u = URL.createObjectURL(file);
+  try { return await loadImg(u); } catch (e) {} finally { setTimeout(() => URL.revokeObjectURL(u), 5000); }
+  return await loadImg(await readDataUrl(file));
+}
+function drawScaled(img, max) {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  if (!w || !h) throw new Error("leer");
+  const s = Math.min(1, max / Math.max(w, h));
+  const cv = document.createElement("canvas"); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+  cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+  return cv;
+}
+function uploadError(file) {
+  const t = (file.type || file.name.split(".").pop() || "").toLowerCase();
+  if (/heic|heif/.test(t)) return "Dieses Format (HEIC) kann der Browser nicht lesen – bitte als JPG oder PNG speichern.";
+  return `Bild konnte nicht gelesen werden${t ? " (" + t + ")" : ""} – bitte als JPG oder PNG versuchen.`;
+}
+// Sofort speichern und auf das Ergebnis warten
+async function saveNow(fields) {
+  const c = cur();
+  await api(`me_clients?id=eq.${c.id}`, { method: "PATCH", body: JSON.stringify(fields) });
+  Object.assign(c, fields);
+}
 async function shrinkImage(file, max = 1000, q = .82) {
-  const bmp = await createImageBitmap(file);
-  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
-  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  const bmp = await decodeImage(file);
+  const cv = drawScaled(bmp, max);
   let url = cv.toDataURL("image/jpeg", q);
   if (url.length > 650000) url = cv.toDataURL("image/jpeg", .6);
   return url;
@@ -410,11 +436,10 @@ async function shrinkImage(file, max = 1000, q = .82) {
 // Maskottchen (bis zu 4): Bild (PNG, Transparenz bleibt), Name, wann es auftaucht, Satz
 const WHEN = { always: "immer", good: "an guten Tagen (ab 60 %)", hard: "an schweren Tagen (unter 40 %)" };
 async function shrinkPng(file, max = 420) {
-  const bmp = await createImageBitmap(file);
-  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
-  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
-  return cv.toDataURL("image/png");
+  const img = await decodeImage(file);
+  let url = drawScaled(img, max).toDataURL("image/png");
+  if (url.length > 450000) url = drawScaled(img, 300).toDataURL("image/png");
+  return url;
 }
 const mascots = () => cur().mascots || (cur().mascots = []);
 function renderMascots() {
@@ -431,11 +456,11 @@ function renderMascots() {
 }
 $("#c-mascot-file").addEventListener("change", async ev => {
   const f = ev.target.files[0]; ev.target.value = ""; if (!f || mascots().length >= 4) return;
-  try {
-    const img = await shrinkPng(f);
-    mascots().push({ id: uid(), name: "", img, when: mascots().length ? "hard" : "good", text: "" });
-    patch({ mascots: mascots() }, true); renderMascots(); toast("Maskottchen hinzugefügt – Namen eintragen");
-  } catch (e) { toast("Bild konnte nicht gelesen werden"); }
+  let img;
+  try { img = await shrinkPng(f); } catch (e) { toast(uploadError(f)); return; }
+  const list = [...mascots(), { id: uid(), name: "", img, when: mascots().length ? "hard" : "good", text: "" }];
+  try { toast("Wird gespeichert …"); await saveNow({ mascots: list }); renderMascots(); toast("Maskottchen gespeichert ✓ – jetzt Namen eintragen"); }
+  catch (e) { fail(e); }
 });
 $("#c-mascots").addEventListener("input", ev => {
   const row = ev.target.closest("[data-mi]"), f = ev.target.dataset.mf; if (!row || !f) return;
@@ -455,8 +480,10 @@ function renderResbild() {
 }
 $("#c-resbild-file").addEventListener("change", async ev => {
   const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
-  try { const url = await shrinkImage(f); patch({ resbild: url }, true); renderResbild(); toast("Ressourcenbild gespeichert"); }
-  catch (e) { toast("Bild konnte nicht gelesen werden"); }
+  let url;
+  try { url = await shrinkImage(f); } catch (e) { toast(uploadError(f)); return; }
+  try { toast("Wird gespeichert …"); await saveNow({ resbild: url }); renderResbild(); toast("Ressourcenbild gespeichert ✓"); }
+  catch (e) { fail(e); }
 });
 $("#c-resbild-del").onclick = () => { if (!confirm("Ressourcenbild entfernen?")) return; patch({ resbild: null }, true); renderResbild(); };
 $("#c-motto-on").onclick = () => { patch({ motto_on: !cur().motto_on }, true); renderZugang(); };
@@ -515,7 +542,9 @@ function toast(msg) {
 }
 function fail(e) {
   if (String(e.message) === "login") { view("login"); toast("Bitte neu anmelden"); return; }
-  console.error(e); toast("Hat nicht geklappt – Internet an?");
+  console.error(e);
+  let m = ""; try { m = JSON.parse(e.message).message || ""; } catch (x) { m = /fetch|network/i.test(String(e.message)) ? "" : String(e.message || ""); }
+  toast(m ? "Hat nicht geklappt: " + m.slice(0, 120) : "Hat nicht geklappt – Internet an?");
 }
 
 $("#login-form").addEventListener("submit", async ev => {

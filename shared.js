@@ -79,12 +79,12 @@ window.MeShared = (() => {
   // Motive. fx/fy = Bildpunkt, der auf dem Schirm bei ty (Anteil der Höhe) sitzen soll.
   // zoom = Bildbreite im Verhältnis zur Bildschirmbreite, cover = Bild muss die Höhe ganz füllen.
   const SCENES = [
-    { id: "loewe", name: "Löwe", theme: "savanne",
+    { id: "loewe", name: "Löwe", word: "Kraft", theme: "savanne",
       sad: { src: "loewe-traurig.jpg", w: 1054, h: 1492, fx: .42, fy: .7, zoom: 1.15, cover: 0, ty: .34 },
       mid: { src: "loewe-mitte.jpg", w: 1100, h: 1473, fx: .47, fy: .31, zoom: 1, cover: 1, ty: .28 },
       strong: { src: "loewe-stark.jpg", w: 853, h: 1844, fx: .6, fy: .27, zoom: 1, cover: 1, ty: .26 },
       glow: { x: .5, y: .27 }, mane: "loewe-maehne.png" },
-    { id: "leuchtturm", name: "Leuchtturm", theme: "ozean",
+    { id: "leuchtturm", name: "Leuchtturm", word: "Leuchtkraft", theme: "ozean",
       sad: { src: "leuchtturm.jpg", w: 852, h: 1846, fx: .507, fy: .295, zoom: 1, cover: 1, ty: .295 },
       strong: { src: "leuchtturm-klar.jpg", w: 852, h: 1846, fx: .507, fy: .295, zoom: 1, cover: 1, ty: .295 },
       glow: { x: .507, y: .295 }, beam: true },
@@ -139,7 +139,7 @@ window.MeShared = (() => {
   }
 
   // Statistik-Bausteine (days = Objekt iso -> Eintrag)
-  function stats(daysObj, cats, rates, range) {
+  function stats(daysObj, cats, rates, range, kraft = "Kraft") {
     const g = d => dayScore(daysObj[iso(d)], cats).g;
     const days = daysBack(range), prev = daysBack(range, range);
     const avg = ds => { const v = ds.map(g).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
@@ -192,11 +192,11 @@ window.MeShared = (() => {
     };
     const html = `
       <div class="kpis">
-        <div class="card kpi"><b class="y">${pctTxt(a)}</b><span>Ø Kraft</span></div>
+        <div class="card kpi"><b class="y">${pctTxt(a)}</b><span>Ø ${kraft}</span></div>
         <div class="card kpi"><b>${logged}<small style="font-size:14px;color:var(--fg3)">/${range}</small></b><span>Tage erfasst</span></div>
         <div class="card kpi"><b>${streak}</b><span>Tage in Folge</span></div>
       </div>
-      <div class="card"><h3>Kraft pro Tag</h3><p class="muted">${trend || "Je höher, desto stärker."}</p>${chart}</div>
+      <div class="card"><h3>${kraft} pro Tag</h3><p class="muted">${trend || "Je höher, desto stärker."}</p>${chart}</div>
       ${insight}
       ${per.map(({ c, s: cs, p }) => {
         const tot = cs.vals.length;

@@ -128,7 +128,7 @@ function renderVerlauf() {
   const m = c.motto && c.motto.text && c.motto.text.trim();
   $("#c-motto").hidden = !(c.motto_on && m);
   if (m) $("#c-motto").innerHTML = `<p class="muted">Motto</p><p>„${esc(m)}“</p>`;
-  $("#c-stats").innerHTML = Object.keys(days).length ? stats(days, cs, rs, range).html
+  $("#c-stats").innerHTML = Object.keys(days).length ? stats(days, cs, rs, range, sceneById(c.scene).word).html
     : `<div class="card empty">${c.last_seen ? "Noch keine Bewertungen." : "Der Klient hat seinen Link noch nicht geöffnet."}</div>`;
   const rows = [];
   for (let i = 0; i < range; i++) {

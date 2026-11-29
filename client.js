@@ -214,6 +214,9 @@ function renderScore() {
   const name = (cfg().name || "").split(" ")[0];
   $("#pct").textContent = sc.g == null ? (name ? `Hallo ${name}!` : "Hallo!") : `${Math.round(sc.g * 100)} %`;
   $("#pct").classList.toggle("lit", sc.g != null && sc.g >= .6);
+  // wie in me: „Leuchtkraft“ beim Leuchtturm, „Kraft“ beim Löwen
+  $("#pct-word").hidden = sc.g == null;
+  $("#pct-word").textContent = (scene && scene.word) || "Kraft";
   $("#label").textContent = sc.g == null
     ? (k === iso(todayDate()) ? "Wie geht's dir heute?" : "An diesem Tag ist nichts eingetragen.")
     : mood(sc.g) + (sc.n < cats().length ? ` · ${sc.n} von ${cats().length}` : "") + (sc.done ? " · Abschluss +10 %" : "");
@@ -330,7 +333,7 @@ function renderStats() {
     $("#stats").innerHTML = `<div class="card empty">Noch keine Einträge.<br>Bewerte unter <b>Heute</b> deinen Tag – dann siehst du hier, wie stark dein Bild über die Zeit wird.</div>`;
     setScene(null); return;
   }
-  const s = stats(data.days, cats(), rates(), range);
+  const s = stats(data.days, cats(), rates(), range, sceneById(cfg().scene).word);
   setScene(s.avg);
   $("#stats").innerHTML = s.html;
 }

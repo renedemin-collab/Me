@@ -115,8 +115,9 @@
             <select class="field" id="c-scene"></select></label>
           <div class="lbl">Farben
             <div class="themes" id="c-themes"></div></div>
-          <div class="color-row"><span>Akzent</span><input type="color" id="c-accent"></div>
-          <div class="color-row"><span>Hintergrund</span><input type="color" id="c-bg"></div>
+          <div class="color-row"><span>Akzent</span><span class="hexbox"><input class="field hex" id="c-accent-hex" maxlength="7" placeholder="#9aab3c" spellcheck="false" autocomplete="off"><input type="color" id="c-accent"></span></div>
+          <div class="color-row"><span>Hintergrund</span><span class="hexbox"><input class="field hex" id="c-bg-hex" maxlength="7" placeholder="#12140a" spellcheck="false" autocomplete="off"><input type="color" id="c-bg"></span></div>
+          <button class="btn ghost" id="c-save-theme">Diese Farben als Vorlage speichern</button>
           <div class="toggle-row"><span>Modul ADHS (Termine &amp; Erinnerungen)</span><button class="switch" id="c-adhs" role="switch" aria-checked="false"><i></i></button></div>
           <div class="lbl">ZRM-Bausteine (einzeln, je nachdem was ihr gemacht habt)</div>
           <div class="toggle-row"><span>Motto-Ziel</span><button class="switch" id="c-motto-on" role="switch" aria-checked="true"><i></i></button></div>

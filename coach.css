@@ -65,3 +65,9 @@ select.field { appearance: auto; }
 .share-info { font-size: 14px; color: var(--fg2); border-color: rgba(var(--ac-rgb), .4); }
 .share-info b { color: var(--fg); }
 .consent-state { font-size: 13px; color: var(--fg2); margin: 2px 0 10px; }
+.hexbox { display: flex; align-items: center; gap: 8px; }
+.field.hex { width: 104px; padding: 8px 10px; font: 600 15px ui-monospace, Menlo, monospace; text-transform: lowercase; text-align: center; }
+.field.hex.bad { border-color: #e06666; }
+.theme { position: relative; }
+.theme .del { margin-left: 4px; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: rgba(0,0,0,.35); color: var(--fg2); font-size: 13px; line-height: 1; }
+#c-save-theme { margin-top: 6px; }

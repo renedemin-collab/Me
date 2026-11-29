@@ -52,11 +52,13 @@ const linkFor = c => new URL(`client.html#k=${c.token}`, location.href).href;
 
 async function loadAll() {
   const since = iso(addDays(todayDate(), -200));
-  const [cs, ds, ts] = await Promise.all([
+  const [cs, ds, ts, th] = await Promise.all([
     api("me_clients?select=*&order=name"),
     api(`me_client_days?select=client_id,day,data&day=gte.${since}`),
     api(`me_client_termine?select=*&day=gte.${iso(addDays(todayDate(), -30))}&order=day`),
+    api("me_coach_themes?select=*&order=created_at").catch(() => []),
   ]);
+  myThemes = th || [];
   clients = cs; daysBy = {};
   for (const c of clients) c.termine = ts.filter(t => t.client_id === c.id);
   for (const d of ds) (daysBy[d.client_id] = daysBy[d.client_id] || {})[d.day] = d.data;
@@ -338,15 +340,44 @@ function renderZugang() {
 $("#c-name").addEventListener("input", ev => { const v = ev.target.value.trim(); if (v) { patch({ name: v }); $("#title").textContent = v; } });
 $("#c-note").addEventListener("input", ev => patch({ note: ev.target.value }));
 $("#c-scene").addEventListener("change", ev => { patch({ scene: ev.target.value, theme: null }, true); applyTheme(themeOf(cur()), rates(cur())); renderThemes(); });
+// Farben: Vorlagen (fest + eigene), Farbwähler oder Code eintippen, eigene Vorlagen speichern
+let myThemes = [];
+const allThemes = () => THEMES.concat(myThemes.map(x => ({ ...x, mine: true })));
 function renderThemes() {
-  const t = themeOf(cur());
-  $("#c-themes").innerHTML = THEMES.map(x => `<button class="theme ${t.bg === x.bg && t.ac === x.ac ? "on" : ""}" data-theme="${x.id}" style="--t-bg:${x.bg};--t-ac:${x.ac}"><i></i>${x.name}</button>`).join("");
-  $("#c-accent").value = t.ac; $("#c-bg").value = t.bg;
+  const t = themeOf(cur()), lc = s => (s || "").toLowerCase();
+  $("#c-themes").innerHTML = allThemes().map(x => `<button class="theme ${lc(t.bg) === lc(x.bg) && lc(t.ac) === lc(x.ac) ? "on" : ""}" data-theme="${esc(x.id)}" style="--t-bg:${esc(x.bg)};--t-ac:${esc(x.ac)}"><i></i>${esc(x.name)}${x.mine ? `<b class="del" data-del-theme="${esc(x.id)}" role="button" aria-label="Vorlage löschen">×</b>` : ""}</button>`).join("");
+  $("#c-accent").value = lc(t.ac); $("#c-bg").value = lc(t.bg);
+  if (document.activeElement !== $("#c-accent-hex")) $("#c-accent-hex").value = lc(t.ac);
+  if (document.activeElement !== $("#c-bg-hex")) $("#c-bg-hex").value = lc(t.bg);
 }
 function setTheme(t) { patch({ theme: t }); applyTheme(themeOf(cur()), rates(cur())); renderThemes(); }
-$("#c-themes").addEventListener("click", ev => { const b = ev.target.closest("[data-theme]"); if (!b) return; const x = THEMES.find(y => y.id === b.dataset.theme); setTheme({ bg: x.bg, ac: x.ac }); });
+$("#c-themes").addEventListener("click", async ev => {
+  const del = ev.target.closest("[data-del-theme]");
+  if (del) {
+    ev.stopPropagation();
+    const x = myThemes.find(y => y.id === del.dataset.delTheme); if (!x || !confirm(`Vorlage „${x.name}“ löschen? Klienten behalten ihre Farben.`)) return;
+    try { await api(`me_coach_themes?id=eq.${x.id}`, { method: "DELETE" }); myThemes = myThemes.filter(y => y !== x); renderThemes(); } catch (e) { fail(e); }
+    return;
+  }
+  const b = ev.target.closest("[data-theme]"); if (!b) return;
+  const x = allThemes().find(y => y.id === b.dataset.theme); setTheme({ bg: x.bg.toLowerCase(), ac: x.ac.toLowerCase() });
+});
 $("#c-accent").addEventListener("input", ev => setTheme({ ...themeOf(cur()), ac: ev.target.value }));
 $("#c-bg").addEventListener("input", ev => setTheme({ ...themeOf(cur()), bg: ev.target.value }));
+// Code eintippen: #rgb, #rrggbb, mit oder ohne #
+const parseHex = v => { let h = (v || "").trim().replace(/^#/, "").toLowerCase(); if (/^[0-9a-f]{3}$/.test(h)) h = h.split("").map(c => c + c).join(""); return /^[0-9a-f]{6}$/.test(h) ? "#" + h : null; };
+[["#c-accent-hex", "ac"], ["#c-bg-hex", "bg"]].forEach(([sel, key]) => {
+  $(sel).addEventListener("input", ev => { const h = parseHex(ev.target.value); ev.target.classList.toggle("bad", !h && ev.target.value.trim().length > 0); if (h) setTheme({ ...themeOf(cur()), [key]: h }); });
+  $(sel).addEventListener("blur", () => renderThemes());
+});
+$("#c-save-theme").onclick = async () => {
+  const t = themeOf(cur()), name = (prompt("Name der Farbvorlage (z. B. Oliv):", "") || "").trim().slice(0, 30);
+  if (!name) return;
+  try {
+    const [row] = await api("me_coach_themes", { method: "POST", prefer: "return=representation", body: JSON.stringify({ name, bg: t.bg, ac: t.ac }) });
+    myThemes.push(row); renderThemes(); toast(`Vorlage „${name}“ gespeichert – für alle Klienten wählbar`);
+  } catch (e) { fail(e); }
+};
 $("#c-adhs").onclick = () => { patch({ adhs: !cur().adhs }, true); renderZugang(); $("#ctab-termine").hidden = !cur().adhs; };
 document.querySelectorAll("[data-zrm]").forEach(b => { b.onclick = () => { const z = { ...(cur().zrm || {}) }; z[b.dataset.zrm] = !z[b.dataset.zrm]; patch({ zrm: z }, true); renderZugang(); }; });
 $("#c-motto-on").onclick = () => { patch({ motto_on: !cur().motto_on }, true); renderZugang(); };

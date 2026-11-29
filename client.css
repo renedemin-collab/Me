@@ -31,7 +31,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .layers { position: absolute; inset: 0; filter: brightness(var(--bright)) saturate(calc(.55 + .5 * var(--mix))); transition: filter 1.2s ease; }
 .layer { position: absolute; overflow: hidden; transition: opacity 1.2s ease; }
 .layer img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-.layer.sad { opacity: calc(1 - var(--mix)); }
+.layer.sad { opacity: 1; }
+.layer.mid { opacity: var(--mid, 0); transition: opacity 1.2s ease; }
 .layer.strong { opacity: var(--mix); }
 .layer.fade-x { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
 .layer.fade-y img { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }

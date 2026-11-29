@@ -19,5 +19,5 @@ Eine App für beides: dein persönliches me und die Ansicht für Klienten.
 - Tageswert = Durchschnitt der bewerteten Kategorien; das Bild blendet von traurig (0 %) zu stark (100 %) über.
 - Daten: sysSport-Supabase, Tabellen `me_clients`, `me_client_days` (RLS: nur Admin). Klienten haben kein Konto, sie greifen über das geheime Token per RPC zu (`me_client_load`, `me_client_day`, `me_client_prefs`). Offline-Bewertungen werden nachgereicht.
 - Gemeinsamer Code: `shared.js` (Motive, Farben, Statistik), Stil `client.css`.
-- Motive in der Klienten-Ansicht: Löwe von ganz dunkel bis goldene Mähne (`loewe-maehne.png` als Leucht-Ebene, Lichtstrahlen, Sturm mit Raben unter 20 %), Leuchtturm mit kreisendem Lichtkegel.
+- Motive in der Klienten-Ansicht: Löwe in drei Bildern (traurig → `loewe-mitte.jpg` ab ~25 % → stark ab ~60 %), von ganz dunkel bis goldene Mähne (`loewe-maehne.png` als Leucht-Ebene, Lichtstrahlen, Sturm mit Raben unter 20 %), Leuchtturm mit kreisendem Lichtkegel.
 - Kategorien haben Linien-Icons (`ICONS` in `shared.js`, Auswahl im Coach-Bereich); ohne gewähltes Icon wird eins anhand des Namens gewählt. Bewertungen mit Lämpchen statt Emojis.

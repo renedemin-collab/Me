@@ -81,6 +81,7 @@ window.MeShared = (() => {
   const SCENES = [
     { id: "loewe", name: "Löwe", theme: "savanne",
       sad: { src: "loewe-traurig.jpg", w: 1054, h: 1492, fx: .42, fy: .7, zoom: 1.15, cover: 0, ty: .34 },
+      mid: { src: "loewe-mitte.jpg", w: 1100, h: 1473, fx: .47, fy: .31, zoom: 1, cover: 1, ty: .28 },
       strong: { src: "loewe-stark.jpg", w: 853, h: 1844, fx: .6, fy: .27, zoom: 1, cover: 1, ty: .26 },
       glow: { x: .5, y: .27 }, mane: "loewe-maehne.png" },
     { id: "leuchtturm", name: "Leuchtturm", theme: "ozean",

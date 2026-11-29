@@ -88,3 +88,7 @@ select.field { appearance: auto; }
 .mascot-edit img { width: 84px; height: 110px; object-fit: contain; flex: none; }
 .mascot-edit .stack { flex: 1; display: grid; gap: 6px; }
 #c-mascot-add { margin-top: 10px; }
+
+/* Nie seitlich verschiebbar */
+html, body { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }

@@ -140,6 +140,7 @@ $("#cats").addEventListener("click", ev => {
   if (Object.keys(e).length) data.days[k] = e; else delete data.days[k];
   save();
   if (c === "ruecken" && k === iso(todayDate())) syncRuecken();
+  if (k === iso(todayDate())) syncWall();
   if (navigator.vibrate) navigator.vibrate(8);
   renderToday();
 });
@@ -346,12 +347,12 @@ function shareMotto() {
 shareMotto();
 
 // ---------- Handy-Hintergrund ----------
-async function makeWallpaper(withMotto) {
+async function makeWallpaper(withMotto, g = sceneState.g, storm = sceneState.storm, type = "image/png") {
   const dpr = Math.min(window.devicePixelRatio || 1, 3.5);
   const W = Math.round(Math.min(screen.width, screen.height) * dpr), H = Math.round(Math.max(screen.width, screen.height) * dpr);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const x = cv.getContext("2d");
-  const { g, storm } = sceneState, b = storm ? 0 : g;
+  const b = storm ? 0 : g;
   const imgs = document.querySelectorAll(".scene-img");
   const img = imgs[g >= .8 ? 2 : g >= .7 ? 1 : 0];
   if (!img.complete) await img.decode().catch(() => {});
@@ -402,8 +403,66 @@ async function makeWallpaper(withMotto) {
     x.shadowColor = "rgba(0,0,0,.85)"; x.shadowBlur = fs * .5; x.fillStyle = "rgba(230,235,240,.95)";
     lines.forEach((l, i) => x.fillText(l, W / 2, y0 + i * lh + lh / 2));
   }
-  return new Promise(res => cv.toBlob(res, "image/png"));
+  return new Promise(res => cv.toBlob(res, type, .9));
 }
+
+// ---------- Automatischer Hintergrund (Server liefert immer die passende Variante) ----------
+const FN = "https://iictpaiwrrnpbyxvbiyl.supabase.co/functions/v1/me-wallpaper";
+const WALL_KEY = "me.wall", WALL_VERSION = 1;
+const wallReg = () => { try { return JSON.parse(localStorage.getItem(WALL_KEY)); } catch (e) { return null; } };
+const wallUrl = r => `${FN}?id=${r.id}&t=${r.token}`;
+const wallSig = () => JSON.stringify([WALL_VERSION, $("#wall-motto").checked ? motto().text.trim() : "", screen.width, screen.height, window.devicePixelRatio]);
+const VARIANTS = ["storm", 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+let wallBusy = false;
+async function uploadWallpapers(reg, onProgress) {
+  const withMotto = $("#wall-motto").checked;
+  for (let i = 0; i < VARIANTS.length; i++) {
+    const v = VARIANTS[i];
+    const blob = v === "storm" ? await makeWallpaper(withMotto, 0.1, true, "image/jpeg") : await makeWallpaper(withMotto, v / 100, false, "image/jpeg");
+    const r = await fetch(`${wallUrl(reg)}&v=${v === "storm" ? "storm" : "g" + v}`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
+    if (!r.ok) throw new Error(await r.text());
+    onProgress && onProgress(i + 1, VARIANTS.length);
+  }
+  reg.sig = wallSig(); localStorage.setItem(WALL_KEY, JSON.stringify(reg));
+}
+async function syncWall() {
+  const reg = wallReg(); if (!reg) return;
+  try {
+    const ok = await rpc("me_wall_set", { p_id: reg.id, p_token: reg.token, p_date: iso(todayDate()), p_glow: dayScore(iso(todayDate())).glow });
+    if (ok === false) { localStorage.removeItem(WALL_KEY); renderWall(); return; }
+    if (reg.sig !== wallSig() && !wallBusy) { wallBusy = true; try { await uploadWallpapers(reg); } finally { wallBusy = false; } }
+  } catch (e) { /* offline */ }
+}
+function renderWall() {
+  const reg = wallReg();
+  $("#btn-wall-auto").setAttribute("aria-checked", !!reg);
+  $("#wall-link").hidden = !reg;
+  if (!wallBusy) $("#wall-status").textContent = reg ? "An. Die Adresse unten in MacroDroid eintragen." : "Für MacroDroid: eine feste Adresse, die immer den aktuellen Leuchtturm liefert.";
+}
+$("#btn-wall-auto").onclick = async () => {
+  const btn = $("#btn-wall-auto"); if (wallBusy) return; btn.disabled = true; wallBusy = true;
+  try {
+    const reg = wallReg();
+    if (reg) {
+      await fetch(wallUrl(reg), { method: "DELETE" }).catch(() => {});
+      localStorage.removeItem(WALL_KEY); toast("Automatischer Hintergrund aus");
+    } else {
+      $("#wall-status").textContent = "Wird eingerichtet …";
+      const r = await rpc("me_wall_register");
+      await rpc("me_wall_set", { p_id: r.id, p_token: r.token, p_date: iso(todayDate()), p_glow: dayScore(iso(todayDate())).glow });
+      await uploadWallpapers(r, (i, n) => { $("#wall-status").textContent = `Bilder werden erstellt … ${i}/${n}`; });
+      toast("Fertig – jetzt MacroDroid einrichten");
+    }
+  } catch (e) { toast("Hat nicht geklappt – Internet an?"); }
+  wallBusy = false; btn.disabled = false; renderWall();
+};
+$("#btn-wall-copy").onclick = async () => {
+  const reg = wallReg(); if (!reg) return;
+  try { await navigator.clipboard.writeText(wallUrl(reg)); toast("Adresse kopiert"); }
+  catch (e) { prompt("Adresse kopieren:", wallUrl(reg)); }
+};
+$("#wall-motto").onchange = () => syncWall();
+renderWall();
 $("#btn-wall").onclick = async () => {
   const btn = $("#btn-wall"); btn.disabled = true; btn.textContent = "Wird erstellt …";
   try {
@@ -512,7 +571,7 @@ function toast(msg) {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   if ($("#view-today").classList.contains("active")) renderToday();
-  syncRuecken();
+  syncRuecken(); syncWall();
 });
 
 const topbar = $(".top");
@@ -520,6 +579,7 @@ addEventListener("scroll", () => topbar.classList.toggle("scrolled", scrollY > 3
 
 renderToday();
 syncRuecken();
+syncWall();
 // um 15 Uhr (und Mitternacht) ohne Neuladen umschalten
 setInterval(() => { if (!document.hidden && $("#view-today").classList.contains("active")) renderToday(); }, 60000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

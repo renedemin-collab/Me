@@ -355,3 +355,7 @@ main {
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--gray-300); }
 .check input { width: 18px; height: 18px; accent-color: var(--yellow); }
 .sheet { max-height: 92vh; overflow-y: auto; }
+
+.remind.auto { background: rgba(8, 19, 31, .45); }
+.steps { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--gray-300); display: grid; gap: 4px; }
+.steps b { color: var(--gray-100); }

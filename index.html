@@ -140,6 +140,23 @@
     <button class="btn accent" id="btn-wall">Als Handy-Hintergrund speichern</button>
     <label class="check"><input type="checkbox" id="wall-motto" checked> Motto aufs Bild</label>
     <p class="muted">Speichert den Leuchtturm so, wie er gerade aussieht. Danach in der Galerie: Bild öffnen → ⋮ → „Als Hintergrund festlegen“.</p>
+    <div class="remind auto">
+      <div>
+        <b>Automatisch aktualisieren</b>
+        <div class="muted" id="wall-status">Für MacroDroid: eine feste Adresse, die immer den aktuellen Leuchtturm liefert.</div>
+      </div>
+      <button class="switch" id="btn-wall-auto" role="switch" aria-checked="false" aria-label="Hintergrund automatisch"><i></i></button>
+    </div>
+    <div id="wall-link" hidden>
+      <button class="btn" id="btn-wall-copy">Adresse kopieren</button>
+      <ol class="steps">
+        <li>MacroDroid installieren (Play Store) und öffnen.</li>
+        <li>Neues Makro → <b>Auslöser</b>: „Regelmäßiges Intervall“ → alle 15 Minuten.</li>
+        <li><b>Aktion</b>: „HTTP-Anfrage“ → GET → Adresse einfügen → „Antwort in Datei speichern“ → z. B. <i>Download/me.jpg</i>.</li>
+        <li><b>Aktion</b>: „Hintergrundbild festlegen“ → Bild aus Datei → <i>Download/me.jpg</i> → Startbildschirm (oder beide).</li>
+        <li>Makro speichern. Fertig.</li>
+      </ol>
+    </div>
   </div>
   <button class="btn" id="btn-export">Sicherung speichern</button>
   <label class="btn">Sicherung laden<input type="file" id="file-import" accept="application/json,.json" hidden></label>

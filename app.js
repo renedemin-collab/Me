@@ -49,8 +49,9 @@ function catVal(e, c) {
 }
 const catById = id => CATS.find(c => c.id === id);
 function dayScore(k) {
+  // Unbewertetes zählt als 50 % (auch einzelne Unterpunkte), damit der Wert von der Mitte aus steigt oder fällt
   const e = dayEntry(k); let s = 0, n = 0;
-  for (const c of CATS) { const v = catVal(e, c); if (v != null) { s += v; n++; } }
+  for (const c of CATS) { s += MeShared.catScore(e, c); if (catVal(e, c) != null) n++; }
   // Bonus: Tagesabschluss +10 %, Routinen zusammen +10 % (tag.js / shared.js)
   const b = MeShared.dayBonus(e, data.routinen || []);
   return { sum: s, n, bonus: b.bonus, glow: Math.min(1, s / MAX + b.bonus) };

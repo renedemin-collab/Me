@@ -14,6 +14,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="client.css">
+<link rel="stylesheet" href="tag.css">
 </head>
 <body>
 
@@ -79,7 +80,7 @@
     </nav>
 
     <div id="cats"></div>
-    <div id="abschluss"></div>
+    <div id="tag"></div>
     <p class="saved" id="sync"></p>
   </section>
 
@@ -91,6 +92,12 @@
       <button data-r="90">90 Tage</button>
     </div>
     <div id="stats"></div>
+  </section>
+
+  <!-- TAGEBUCH -->
+  <section id="view-tagebuch" class="view">
+    <input class="field tb-search" id="tb-search" type="search" placeholder="Im Tagebuch suchen …" autocomplete="off">
+    <div id="tagebuch"></div>
   </section>
 
   <!-- EINSTELLEN -->
@@ -125,6 +132,10 @@
     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span>Statistik</span>
   </button>
+  <button data-view="tagebuch">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v16H6.5A1.5 1.5 0 0 0 5 20.5zM5 20.5A1.5 1.5 0 0 0 6.5 22H19M9 7.5h6M9 11h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Tagebuch</span>
+  </button>
   <button data-view="setup">
     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
     <span>Einstellen</span>
@@ -135,6 +146,7 @@
 
 <script src="shared.js"></script>
 <script src="sorgenfresser.js"></script>
+<script src="tag.js"></script>
 <script src="client.js"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="tag.css">
 <script>
   // Auf dem Handy eines Klienten: direkt in die Klienten-Ansicht
   try { if (localStorage.getItem("me.client.token")) location.replace("client.html"); } catch (e) {}
@@ -75,6 +76,7 @@
     </nav>
 
     <div id="cats"></div>
+    <div id="tag"></div>
   </section>
 
   <!-- MOTTO (ZRM) -->
@@ -103,6 +105,11 @@
   </section>
 
   <!-- STATISTIK -->
+  <section id="view-tagebuch" class="view">
+    <input class="field tb-search" id="tb-search" type="search" placeholder="Im Tagebuch suchen …" autocomplete="off">
+    <div id="tagebuch"></div>
+  </section>
+
   <section id="view-stats" class="view">
     <div class="seg" id="range">
       <button data-r="7" class="on">7 Tage</button>
@@ -121,6 +128,10 @@
   <button data-view="motto">
     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     <span>Motto</span>
+  </button>
+  <button data-view="tagebuch">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v16H6.5A1.5 1.5 0 0 0 5 20.5zM5 20.5A1.5 1.5 0 0 0 6.5 22H19M9 7.5h6M9 11h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Tagebuch</span>
   </button>
   <button data-view="stats">
     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -162,6 +173,11 @@
       </ol>
     </div>
   </div>
+  <div class="wall">
+    <b>Meine Routinen</b>
+    <p class="muted">Bis zu 5 Dinge, die du einmal am Tag erledigen willst. Alle erledigt = +10 % Leuchtkraft.</p>
+    <div id="my-rt" class="stack-rt"></div>
+  </div>
   <a class="btn accent" href="coach.html">Klienten verwalten</a>
   <button class="btn" id="btn-export">Sicherung speichern</button>
   <label class="btn">Sicherung laden<input type="file" id="file-import" accept="application/json,.json" hidden></label>
@@ -171,6 +187,9 @@
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="shared.js"></script>
+<script src="sorgenfresser.js"></script>
+<script src="tag.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

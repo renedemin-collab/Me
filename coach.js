@@ -77,7 +77,7 @@ function renderList() {
   $("#list").innerHTML = clients.length ? clients.map(c => {
     const days = daysBy[c.id] || {}, keys = Object.keys(days).sort();
     const last = keys[keys.length - 1];
-    const s = stats(days, c.cats || [], rates(c), 7);
+    const s = stats(days, c.cats || [], rates(c), 7, "Kraft", c.routines || []);
     const lastTxt = last ? "zuletzt: " + dayLabel(new Date(last + "T12:00:00")) : c.last_seen ? "noch nichts bewertet" : "Link noch nicht geöffnet";
     return `<button class="client-row ${c.active ? "" : "off"}" data-id="${c.id}">
       <span class="av">${esc(c.name.trim().slice(0, 1).toUpperCase())}</span>
@@ -118,7 +118,7 @@ function renderClient() {
   document.querySelectorAll("#ctabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   document.querySelectorAll(".tpane").forEach(p => { p.hidden = p.id !== "t-" + tab; });
   if (tab === "verlauf") renderVerlauf();
-  else if (tab === "kategorien") { renderCatEditor(); renderRateEditor(); }
+  else if (tab === "kategorien") { renderCatEditor(); renderRoutineEditor(); renderRateEditor(); }
   else renderZugang();
 }
 $("#ctabs").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { tab = b.dataset.t; renderClient(); } });
@@ -128,24 +128,26 @@ function renderVerlauf() {
   const m = c.motto && c.motto.text && c.motto.text.trim();
   $("#c-motto").hidden = !(c.motto_on && m);
   if (m) $("#c-motto").innerHTML = `<p class="muted">Motto</p><p>„${esc(m)}“</p>`;
-  $("#c-stats").innerHTML = Object.keys(days).length ? stats(days, cs, rs, range, sceneById(c.scene).word).html
+  $("#c-stats").innerHTML = Object.keys(days).length ? stats(days, cs, rs, range, sceneById(c.scene).word, c.routines || []).html
     : `<div class="card empty">${c.last_seen ? "Noch keine Bewertungen." : "Der Klient hat seinen Link noch nicht geöffnet."}</div>`;
   const rows = [];
   for (let i = 0; i < range; i++) {
     const d = addDays(todayDate(), -i), e = days[iso(d)];
     if (!e) continue;
-    const sc = dayScore(e, cs);
+    const sc = dayScore(e, cs, c.routines || []);
     const parts = cs.map(k => {
       const v = catVal(e, k); if (v == null) return "";
       const subs = (k.subs || []).filter(s => e[k.id] && typeof e[k.id] === "object" && typeof e[k.id][s.id] === "number")
         .map(s => `${esc(s.name)} <i class="dot" style="background:${rs[e[k.id][s.id]].color}"></i>`);
       return `<span title="${esc(k.name)}"><span class="mini-ico">${catIcon(k, 15)}</span><i class="dot" style="background:${rs[rateIdx(v)].color}" title="${esc(rs[rateIdx(v)].label)}"></i>${subs.length ? ` <small>(${subs.join(", ")})</small>` : ""}</span>`;
     }).join("");
+    const rl = (c.routines || []).filter(r => r && r.id && (r.name || "").trim());
+    const rtHtml = rl.length && sc.rd ? `<div class="ab-show"><b>Routinen ${sc.rd}/${sc.rn}</b><div>${rl.map(r => `<span class="${e.routinen && e.routinen[r.id] ? "rt-ok" : "rt-no"}">${e.routinen && e.routinen[r.id] ? "✓" : "○"} ${esc(r.name)}</span>`).join(" · ")}</div></div>` : "";
     const ab = e.abschluss;
     const abHtml = ab ? `<div class="ab-show">${ab.done ? "<b>🌙 Abgeschlossen (+10 %)</b>" : "<b>🌙 Abschluss angefangen</b>"}
       ${[["gut", "Gut gelungen"], ["dank", "Dankbar für"], ["neu", "Neu erfahren"]].filter(([id]) => (ab[id] || "").trim()).map(([id, l]) => `<div><span>${l}:</span> ${esc(ab[id].trim())}</div>`).join("")}
       ${(ab.sorgen || []).map(x => `<div class="sorg"><span>Sorge (gefressen):</span> ${esc(x)}</div>`).join("")}</div>` : "";
-    rows.push(`<div class="dayrow"><span class="d">${dayLabel(d)}</span><span class="p" style="color:${sc.g == null ? "var(--fg3)" : rs[rateIdx(sc.g * 3)].color}">${sc.g == null ? "–" : Math.round(sc.g * 100) + " %"}</span><span class="e">${parts}</span></div>${abHtml}`);
+    rows.push(`<div class="dayrow"><span class="d">${dayLabel(d)}</span><span class="p" style="color:${sc.g == null ? "var(--fg3)" : rs[rateIdx(sc.g * 3)].color}">${sc.g == null ? "–" : Math.round(sc.g * 100) + " %"}</span><span class="e">${parts}</span></div>${rtHtml}${abHtml}`);
   }
   $("#c-days").innerHTML = rows.join("") || `<p class="muted" style="margin:0">In diesem Zeitraum keine Einträge.</p>`;
 }
@@ -246,6 +248,37 @@ $("#s-rates").addEventListener("input", ev => {
   rs[+row.dataset.ri][t.dataset.f] = t.value;
   patch({ rates: rs });
 });
+// Routinen (bis zu 5)
+const croutines = () => cur().routines || (cur().routines = []);
+function renderRoutineEditor() {
+  const list = croutines();
+  $("#s-routines").innerHTML = list.map((r, i) => `<div class="esub rt-edit" data-ri="${i}">
+      <input class="field" data-rt-name value="${esc(r.name)}" maxlength="60" placeholder="z. B. 10 Minuten spazieren">
+      <button class="x" data-act="rt-up" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button>
+      <button class="x" data-act="rt-del" aria-label="Routine löschen">×</button></div>`).join("") || `<p class="muted">Noch keine Routinen.</p>`;
+  $("#rt-add").disabled = list.length >= 5;
+  $("#rt-add").textContent = list.length >= 5 ? "Maximal 5 Routinen" : "+ Routine";
+}
+$("#s-routines").addEventListener("input", ev => {
+  const row = ev.target.closest("[data-ri]"); if (!row) return;
+  croutines()[+row.dataset.ri].name = ev.target.value;
+  patch({ routines: croutines() });
+});
+$("#s-routines").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]"); if (!b) return;
+  const i = +b.closest("[data-ri]").dataset.ri, list = croutines();
+  if (b.dataset.act === "rt-del") {
+    if (list[i].name && !confirm(`Routine „${list[i].name}“ löschen?`)) return;
+    list.splice(i, 1);
+  } else if (b.dataset.act === "rt-up" && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+  patch({ routines: list }, true); renderRoutineEditor();
+});
+$("#rt-add").onclick = () => {
+  if (croutines().length >= 5) return;
+  croutines().push({ id: uid(), name: "" });
+  patch({ routines: croutines() }); renderRoutineEditor();
+  const ins = document.querySelectorAll("#s-routines [data-rt-name]"); ins[ins.length - 1].focus();
+};
 $("#rates-reset").onclick = () => { patch({ rates: null }, true); renderRateEditor(); };
 
 // Zugang

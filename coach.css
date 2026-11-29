@@ -54,3 +54,7 @@ select.field { appearance: auto; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-left: 3px; }
 .mini-ico { display: inline-flex; vertical-align: -3px; color: var(--fg2); }
 .dayrow .e > span { display: inline-flex; align-items: center; gap: 2px; }
+.rt-edit + .rt-edit { margin-top: 8px; }
+#s-routines { margin-bottom: 10px; }
+.ab-show .rt-ok { color: var(--ac); }
+.ab-show .rt-no { color: var(--fg3); }

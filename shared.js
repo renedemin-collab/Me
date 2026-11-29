@@ -31,6 +31,8 @@ window.MeShared = (() => {
     { id: "beere", name: "Beere", bg: "#1c0b18", ac: "#ff7eb6" },
     { id: "himmel", name: "Himmel", bg: "#0d1430", ac: "#7ec8ff" },
     { id: "feuer", name: "Feuer", bg: "#1a0a06", ac: "#ff7a3d" },
+    { id: "rose", name: "Rose", bg: "#1a0a0e", ac: "#e8475f" },
+    { id: "rosegold", name: "Roségold", bg: "#170d0f", ac: "#f0a080" },
   ];
 
   // Linien-Icons für Kategorien (24er Raster, Strich in currentColor) – wie in der eigenen me-Ansicht
@@ -88,6 +90,20 @@ window.MeShared = (() => {
       sad: { src: "leuchtturm.jpg", w: 852, h: 1846, fx: .507, fy: .295, zoom: 1, cover: 1, ty: .295 },
       strong: { src: "leuchtturm-klar.jpg", w: 852, h: 1846, fx: .507, fy: .295, zoom: 1, cover: 1, ty: .295 },
       glow: { x: .507, y: .295 }, beam: true },
+    { id: "tanz", name: "Tänzerin", word: "Leichtigkeit", theme: "rosegold", light: .78,
+      sad: { src: "tanz-traurig.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.4, zoom: 1.6, cover: 1, ty: 0.26 },
+      mid: { src: "tanz-mitte.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.33, zoom: 1.6, cover: 1, ty: 0.26 },
+      strong: { src: "tanz-stark.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.33, zoom: 1.6, cover: 1, ty: 0.26 },
+      glow: { x: .5, y: .3 }, mane: "tanz-glanz.png", tint: "tanz-farbe.png" },
+    { id: "rose", name: "Rose", word: "Blüte", theme: "rose", light: .78,
+      sad: { src: "rose-traurig.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.3, zoom: 1.6, cover: 1, ty: 0.26 },
+      strong: { src: "rose-stark.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.28, zoom: 1.6, cover: 1, ty: 0.26 },
+      glow: { x: .5, y: .26 }, mane: "rose-glanz.png", tint: "rose-farbe.png" },
+    { id: "schach", name: "Schach", word: "Stärke", theme: "savanne", light: .8,
+      sad: { src: "schach-traurig.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.45, zoom: 1.15, cover: 1, ty: 0.3 },
+      mid: { src: "schach-mitte.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.45, zoom: 1.15, cover: 1, ty: 0.3 },
+      strong: { src: "schach-stark.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.45, zoom: 1.15, cover: 1, ty: 0.3 },
+      glow: { x: .5, y: .3 }, mane: "schach-glanz.png", tint: "schach-farbe.png" },
   ];
   const sceneById = id => SCENES.find(s => s.id === id) || SCENES[0];
   const themeFor = sceneId => { const t = THEMES.find(x => x.id === sceneById(sceneId).theme) || THEMES[0]; return { bg: t.bg, ac: t.ac }; };

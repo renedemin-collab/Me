@@ -45,6 +45,17 @@
       <input class="field" id="add-name" maxlength="60" placeholder="Name oder Kürzel des Klienten" required>
       <button class="btn accent" type="submit">+ Klient anlegen</button>
     </form>
+    <details class="card ask" id="ask">
+      <summary>Anfrage vorher: Kategorien, Routinen, Lieblingsfarbe</summary>
+      <p class="muted">Zum Kopieren für WhatsApp – bevor du jemanden anlegst.</p>
+      <div class="seg ask-seg" id="ask-kind">
+        <button data-k="test" class="on">Testperson</button>
+        <button data-k="client">Klient</button>
+      </div>
+      <input class="field" id="ask-name" maxlength="40" placeholder="Vorname (optional)">
+      <textarea class="field invite" id="ask-text" rows="14" readonly></textarea>
+      <button class="btn accent" id="ask-copy">Text kopieren</button>
+    </details>
   </section>
 
   <!-- Klient -->

@@ -587,3 +587,64 @@ document.addEventListener("visibilitychange", async () => {
   try { await loadAll(); if (curId && cur()) { if (tab === "verlauf") renderVerlauf(); } else renderList(); } catch (e) {}
 });
 start();
+
+// Anfrage vorher (Testperson / Klient): Kategorien, Unterkategorien, Routinen, Lieblingsfarbe, Bild
+const ASK = {
+  test: n => `Hi ${n}! 👋
+
+Ich habe eine kleine App entwickelt: „me“. Damit hältst du jeden Tag in wenigen Sekunden fest, wie es dir in den Bereichen geht, die dir wichtig sind – und ein Bild zeigt dir, wie deine Kraft über die Zeit wächst. 💪 Dazu tägliche Routinen zum Abhaken und abends ein kurzer Tagesabschluss.
+
+Hättest du Lust, sie ein paar Wochen zu testen? Kostet dich 1–2 Minuten am Tag – und dein ehrliches Feedback hilft mir sehr.
+
+Damit ich sie für dich einrichten kann, schreib mir kurz:
+
+1️⃣ In welchen Bereichen willst du dich beobachten? (3–5 Kategorien)
+z. B. Schlaf, Bewegung, Ernährung, Arbeit, Familie, Laune, Stress …
+
+2️⃣ Gibt es dazu Unterpunkte, die du einzeln bewerten willst?
+z. B. Ernährung → Frühstück, Mittag, Abend · Arbeit → Fokus, Pausen
+
+3️⃣ Welche Routinen willst du jeden Tag schaffen? (bis zu 5)
+z. B. „10 Minuten dehnen“, „2 Liter trinken“, „Handy ab 21 Uhr weg“
+
+4️⃣ Was ist deine Lieblingsfarbe? 🎨
+
+5️⃣ Welches Bild spricht dich am meisten an?
+Löwe 🦁 · Leuchtturm · Rose 🌹 · Tänzerin 💃 · Schach ♟️ · Ninja 🥷
+
+Stichworte reichen völlig – dann schicke ich dir deinen persönlichen Link. Deine Einträge bleiben übrigens privat: Du entscheidest selbst, was ich sehen darf. 🔒
+
+Danke dir! 🙏`,
+  client: n => `Hi ${n}! 👋
+
+Ich richte dir gerade deine eigene me-App ein – damit kannst du jeden Tag kurz festhalten, wie es dir geht, und siehst, wie deine Kraft wächst. 💪
+
+Damit sie richtig zu dir passt, ein paar kurze Fragen:
+
+1️⃣ Was ist deine Lieblingsfarbe? 🎨
+
+2️⃣ Welches Bild gefällt dir am besten?
+Löwe 🦁 · Leuchtturm · Rose 🌹 · Tänzerin 💃 · Schach ♟️ · Ninja 🥷
+
+3️⃣ Woran willst du arbeiten? Ein paar Sachen hab ich schon im Kopf – schreib mir aber gern, was dir selbst wichtig ist (z. B. Schlafen, Schule/Hausaufgaben, Sport, Handyzeit, Ernährung, Laune). Gern auch mit Unterpunkten.
+
+4️⃣ Welche Routinen willst du jeden Tag schaffen? (bis zu 5 kleine Sachen, z. B. „10 Minuten lesen“, „Tasche am Abend packen“, „Handy um 21 Uhr weg“)
+
+Einfach kurz zurückschreiben, Stichworte reichen – dann schick ich dir deinen persönlichen Link. 😊
+
+Bis bald!`,
+};
+let askKind = "test";
+function renderAsk() {
+  const n = $("#ask-name").value.trim() || "[Name]";
+  $("#ask-text").value = ASK[askKind](n);
+  document.querySelectorAll("#ask-kind button").forEach(b => b.classList.toggle("on", b.dataset.k === askKind));
+}
+$("#ask-kind").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; ev.preventDefault(); askKind = b.dataset.k; renderAsk(); });
+$("#ask-name").addEventListener("input", renderAsk);
+$("#ask-copy").onclick = async () => {
+  const t = $("#ask-text");
+  try { await navigator.clipboard.writeText(t.value); toast("Text kopiert – jetzt in WhatsApp einfügen"); }
+  catch (e) { t.focus(); t.select(); try { document.execCommand("copy"); toast("Text kopiert"); } catch (x) { toast("Text markiert – jetzt kopieren"); } }
+};
+renderAsk();

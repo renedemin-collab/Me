@@ -1,6 +1,6 @@
 "use strict";
 // me – Klienten-Ansicht. Kategorien kommen vom Coach (Server), Bewertungen werden lokal und auf dem Server gespeichert.
-const { iso, addDays, todayDate, esc, clamp, smooth, dayLabel, DEFAULT_RATES, THEMES, sceneById, SCENES, themeFor,
+const { iso, addDays, todayDate, esc, clamp, smooth, dayLabel, DEFAULT_RATES, sceneById, themeFor,
   isHex, onColor, applyTheme: applyColors, catVal, dayScore, rateIdx, stats } = MeShared;
 
 const SB = "https://iictpaiwrrnpbyxvbiyl.supabase.co/rest/v1/rpc/";
@@ -50,7 +50,7 @@ async function pull() {
   // Server-Einträge übernehmen, außer Tage, die hier noch nicht hochgeladen sind
   const days = { ...(r.days || {}) };
   for (const k of Object.keys(data.pending)) { if (data.days[k]) days[k] = data.days[k]; else delete days[k]; }
-  const prefs = data.prefsPending && data.cfg ? { scene: data.cfg.scene, theme: data.cfg.theme, motto: data.cfg.motto } : {};
+  const prefs = data.prefsPending && data.cfg ? { motto: data.cfg.motto } : {};
   data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, ...prefs };
   data.days = days;
   save();
@@ -65,7 +65,7 @@ async function push() {
   }
   if (data.prefsPending) {
     const c = cfg();
-    await rpc("me_client_prefs", { p_token: token, p_scene: c.scene, p_theme: c.theme, p_motto: c.motto || null });
+    await rpc("me_client_prefs", { p_token: token, p_scene: null, p_theme: null, p_motto: c.motto || null });
     data.prefsPending = false; save();
   }
 }
@@ -76,7 +76,9 @@ async function sync(first) {
     const ok = await pull();
     if (!ok) { revoked(); return; }
     setSync(Object.keys(data.pending).length ? "Noch nicht alles übertragen" : "");
-    if (first || !document.querySelector("#view-setup.active")) render();
+    const typing = document.activeElement && document.activeElement.tagName === "TEXTAREA";
+    if (first) render();
+    else if (!typing && !feeding && !document.querySelector("#view-setup.active")) render(true);
   } catch (e) {
     if (String(e.message) === "revoked") { revoked(); return; }
     setSync(Object.keys(data.pending).length ? "Offline – wird übertragen, sobald Internet da ist" : "");
@@ -172,6 +174,11 @@ function renderToday() {
     return `<article class="card cat">${head}${rateButtons(c, null, typeof e[c.id] === "number" ? e[c.id] : null)}</article>`;
   }).join("") : `<div class="card empty">Dein Coach hat noch keine Kategorien für dich angelegt.</div>`;
 
+  renderAbschluss();
+  renderScore();
+}
+function renderScore() {
+  const k = iso(cur), e = dayEntry(k);
   const sc = dayScore(e, cats());
   setScene(sc.g);
   const name = (cfg().name || "").split(" ")[0];
@@ -179,8 +186,91 @@ function renderToday() {
   $("#pct").classList.toggle("lit", sc.g != null && sc.g >= .6);
   $("#label").textContent = sc.g == null
     ? (k === iso(todayDate()) ? "Wie geht's dir heute?" : "An diesem Tag ist nichts eingetragen.")
-    : mood(sc.g) + (sc.n < cats().length ? ` · ${sc.n} von ${cats().length}` : "");
+    : mood(sc.g) + (sc.n < cats().length ? ` · ${sc.n} von ${cats().length}` : "") + (sc.done ? " · Abschluss +10 %" : "");
 }
+
+// ---------- Tagesabschluss (ab 19 Uhr) ----------
+const QUESTIONS = [
+  ["gut", "Was ist mir heute gut gelungen?"],
+  ["dank", "Wofür bin ich dankbar?"],
+  ["neu", "Was habe ich heute Neues erfahren?"],
+];
+const ABSCHLUSS_HOUR = 19;
+let feeding = false;
+function setDay(k, e) {
+  if (Object.keys(e).length) data.days[k] = e; else delete data.days[k];
+  data.pending[k] = true; save();
+  clearTimeout(pushT); pushT = setTimeout(() => sync(), 1500);
+}
+function abEntry(k) { return { gut: "", dank: "", neu: "", sorgen: [], ...(dayEntry(k).abschluss || {}) }; }
+function setAb(k, ab) {
+  const e = { ...dayEntry(k) };
+  const empty = !ab.done && !QUESTIONS.some(([id]) => (ab[id] || "").trim()) && !(ab.sorgen || []).length;
+  if (empty) delete e.abschluss; else e.abschluss = ab;
+  setDay(k, e);
+}
+function abVisible(k) {
+  const today = iso(todayDate());
+  if (k === today) return new Date().getHours() >= ABSCHLUSS_HOUR || !!dayEntry(k).abschluss;
+  return k < today && !!dayEntry(k).abschluss;
+}
+const abComplete = ab => QUESTIONS.every(([id]) => (ab[id] || "").trim());
+function renderAbschluss() {
+  const el = $("#abschluss"), k = iso(cur);
+  if (!abVisible(k)) { el.innerHTML = ""; return; }
+  const ab = abEntry(k), n = (ab.sorgen || []).length;
+  el.innerHTML = `<article class="card abschluss">
+    <h3>🌙 Tagesabschluss <span class="bonus ${ab.done ? "got" : ""}">${ab.done ? "✓ +10 %" : "+10 %"}</span></h3>
+    <p class="muted">Nimm dir ein paar Minuten für deinen Tag.</p>
+    ${QUESTIONS.map(([id, q]) => `<div class="q"><label for="ab-${id}">${q}</label>
+      <textarea class="field" id="ab-${id}" data-ab="${id}" rows="2" maxlength="500">${esc(ab[id] || "")}</textarea></div>`).join("")}
+    <button class="btn accent" id="ab-done" ${abComplete(ab) ? "" : "disabled"} ${ab.done ? "hidden" : ""}>Tag abschließen (+10 %)</button>
+    <p class="ab-done-msg" ${ab.done ? "" : "hidden"}>✓ Tag abgeschlossen</p>
+    <div class="sorge">
+      <div class="sf-stage" id="sf-stage">${Sorgenfresser.svg()}</div>
+      <label for="ab-sorge"><b>Der Sorgenfresser</b></label>
+      <p class="muted">Was hat mich heute bedrückt? Schreib es auf und gib es ihm zu fressen.</p>
+      <textarea class="field" id="ab-sorge" rows="3" maxlength="400" placeholder="Meine Sorge …"></textarea>
+      <button class="btn" id="ab-feed" disabled>Dem Sorgenfresser geben</button>
+      ${n ? `<p class="eaten">Heute schon ${n === 1 ? "eine Sorge" : n + " Sorgen"} gefressen.</p>` : ""}
+    </div>
+  </article>`;
+}
+$("#abschluss").addEventListener("input", ev => {
+  const t = ev.target, k = iso(cur);
+  if (t.id === "ab-sorge") { $("#ab-feed").disabled = !t.value.trim(); return; }
+  if (!t.dataset.ab) return;
+  const ab = abEntry(k); ab[t.dataset.ab] = t.value;
+  if (ab.done && !abComplete(ab)) { ab.done = false; }
+  setAb(k, ab);
+  $("#ab-done").disabled = !abComplete(ab);
+  if (!ab.done) { $("#ab-done").hidden = false; $(".ab-done-msg").hidden = true; $(".abschluss .bonus").className = "bonus"; $(".abschluss .bonus").textContent = "+10 %"; renderScore(); }
+});
+$("#abschluss").addEventListener("click", async ev => {
+  const k = iso(cur);
+  if (ev.target.closest("#ab-done")) {
+    const ab = abEntry(k); if (!abComplete(ab)) return;
+    ab.done = true; setAb(k, ab);
+    if (navigator.vibrate) navigator.vibrate([10, 40, 10, 40, 30]);
+    renderAbschluss(); renderScore();
+    toast("Tag abgeschlossen – +10 %");
+    return;
+  }
+  const feedBtn = ev.target.closest("#ab-feed");
+  if (feedBtn) {
+    const ta = $("#ab-sorge"), text = ta.value.trim(); if (!text) return;
+    feedBtn.disabled = true; ta.readOnly = true;
+    const ab = abEntry(k); ab.sorgen = [...(ab.sorgen || []), text].slice(-10); setAb(k, ab);
+    ta.style.visibility = "hidden";
+    feeding = true;
+    try { await Sorgenfresser.feed($("#sf-stage"), ta, text); } finally { feeding = false; }
+    ta.value = ""; ta.readOnly = false; ta.style.visibility = "";
+    const n = ab.sorgen.length;
+    let info = $(".sorge .eaten");
+    if (!info) { info = document.createElement("p"); info.className = "eaten"; $(".sorge").appendChild(info); }
+    info.textContent = `Heute schon ${n === 1 ? "eine Sorge" : n + " Sorgen"} gefressen.`;
+  }
+});
 $("#cats").addEventListener("click", ev => {
   const b = ev.target.closest(".rate"); if (!b) return;
   const k = iso(cur), c = b.dataset.c, sub = b.dataset.s, v = +b.dataset.v;
@@ -231,29 +321,9 @@ function renderSetup() {
   const c = cfg();
   $("#s-motto").hidden = !c.motto_on;
   if (document.activeElement !== $("#m-text")) $("#m-text").value = (c.motto && c.motto.text) || "";
-  $("#s-scenes").innerHTML = SCENES.map(s => `<button class="scene-opt ${c.scene === s.id ? "on" : ""}" data-scene="${s.id}" aria-label="${esc(s.name)}">
-      <img src="${s.strong.src}" alt=""><img class="sad" src="${s.sad.src}" alt=""><span>${esc(s.name)}</span></button>`).join("");
-  const t = theme();
-  $("#s-themes").innerHTML = THEMES.map(x => `<button class="theme ${t.bg === x.bg && t.ac === x.ac ? "on" : ""}" data-theme="${x.id}" style="--t-bg:${x.bg};--t-ac:${x.ac}"><i></i>${x.name}</button>`).join("");
-  $("#c-accent").value = t.ac; $("#c-bg").value = t.bg;
   $("#s-cats").innerHTML = cats().map(k => `<div class="cat-line"><span class="cat-ico" style="--cc:${esc(k.color)}">${esc(k.emoji || "⭐")}</span><div><b>${esc(k.name)}</b>${(k.subs || []).length ? `<div class="muted" style="margin:0">${k.subs.map(s => esc(s.name)).join(" · ")}</div>` : ""}</div></div>`).join("") || `<p class="muted">Noch keine.</p>`;
 }
 $("#m-text").addEventListener("input", ev => { data.cfg.motto = { ...(data.cfg.motto || {}), text: ev.target.value }; prefsChanged(); });
-$("#s-scenes").addEventListener("click", ev => {
-  const b = ev.target.closest("[data-scene]"); if (!b || !data.cfg) return;
-  const old = cfg().scene, wasDefault = !cfg().theme || (theme().bg === themeFor(old).bg && theme().ac === themeFor(old).ac);
-  data.cfg.scene = b.dataset.scene;
-  if (wasDefault) data.cfg.theme = null; // Farben passen sich dem Motiv an, solange sie nicht selbst gewählt sind
-  resolveScene(); applyTheme(); renderSetup(); prefsChanged();
-});
-$("#s-themes").addEventListener("click", ev => {
-  const b = ev.target.closest("[data-theme]"); if (!b || !data.cfg) return;
-  const t = THEMES.find(x => x.id === b.dataset.theme);
-  data.cfg.theme = { bg: t.bg, ac: t.ac }; applyTheme(); renderSetup(); prefsChanged();
-});
-$("#c-accent").addEventListener("input", ev => { data.cfg.theme = { ...theme(), ac: ev.target.value }; applyTheme(); prefsChanged(); });
-$("#c-bg").addEventListener("input", ev => { data.cfg.theme = { ...theme(), bg: ev.target.value }; applyTheme(); prefsChanged(); });
-$("#c-reset").onclick = () => { data.cfg.theme = null; applyTheme(); renderSetup(); prefsChanged(); };
 $("#btn-logout").onclick = () => {
   if (Object.keys(data.pending).length && !confirm("Es sind noch nicht alle Bewertungen übertragen. Trotzdem abmelden?")) return;
   if (!confirm("Von diesem Gerät abmelden? Um wieder hineinzukommen, brauchst du deinen persönlichen Link.")) return;
@@ -262,11 +332,11 @@ $("#btn-logout").onclick = () => {
 };
 
 // ---------- Navigation ----------
-function show(view) {
+function show(view, keepScroll) {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
   $("#tabs").hidden = view === "nokey";
-  window.scrollTo(0, 0);
+  if (!keepScroll) window.scrollTo(0, 0);
   if (view === "stats") renderStats();
   else if (view === "setup") { renderSetup(); setScene(dayScore(dayEntry(iso(cur)), cats()).g); }
   else if (view === "today") renderToday();
@@ -275,7 +345,7 @@ let curView = "today";
 $("#tabs").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (b) { curView = b.dataset.view; show(curView); }
 });
-function render() { applyTheme(); resolveScene(); show(curView); }
+function render(keepScroll) { applyTheme(); resolveScene(); show(curView, keepScroll); }
 
 let tt;
 function toast(msg) {

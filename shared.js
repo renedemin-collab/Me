@@ -83,7 +83,9 @@ window.MeShared = (() => {
   function dayScore(e, cats) {
     let s = 0, n = 0;
     for (const c of cats) { const v = catVal(e, c); if (v != null) { s += v; n++; } }
-    return { n, g: n ? s / n / 3 : null };
+    // Tagesabschluss erledigt: +10 Prozentpunkte (höchstens 100 %)
+    const done = !!(e && e.abschluss && e.abschluss.done);
+    return { n, done, g: n ? Math.min(1, s / n / 3 + (done ? .1 : 0)) : null };
   }
   const rateIdx = v => clamp(Math.round(v), 0, 3);
   function daysBack(n, offset = 0) {

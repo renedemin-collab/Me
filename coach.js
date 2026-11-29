@@ -1,7 +1,7 @@
 "use strict";
 // me – Coach-Bereich: Klienten anlegen, Kategorien pflegen, Verlauf ansehen.
 // Anmeldung mit dem sysSport-Zugang (Supabase Auth); Zugriff nur für Admins (RLS).
-const { iso, addDays, todayDate, esc, uid, dayLabel, DEFAULT_RATES, CAT_COLORS, SCENES, sceneById, themeFor, applyTheme,
+const { iso, addDays, todayDate, esc, uid, dayLabel, DEFAULT_RATES, CAT_COLORS, SCENES, THEMES, isHex, sceneById, themeFor, applyTheme,
   catVal, dayScore, rateIdx, stats } = MeShared;
 
 const BASE = "https://iictpaiwrrnpbyxvbiyl.supabase.co";
@@ -47,6 +47,7 @@ let daysBy = {}; // client_id -> { iso: entry }
 let curId = null;
 const cur = () => clients.find(c => c.id === curId);
 const rates = c => Array.isArray(c.rates) && c.rates.length === 4 ? c.rates : DEFAULT_RATES();
+const themeOf = c => c.theme && isHex(c.theme.bg) && isHex(c.theme.ac) ? c.theme : themeFor(c.scene);
 const linkFor = c => new URL(`client.html#k=${c.token}`, location.href).href;
 
 async function loadAll() {
@@ -112,7 +113,7 @@ function openClient(id, t) {
 }
 function renderClient() {
   const c = cur(); if (!c) return;
-  applyTheme(c.theme && c.theme.bg ? c.theme : themeFor(c.scene), rates(c));
+  applyTheme(themeOf(c), rates(c));
   document.querySelectorAll("#ctabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   document.querySelectorAll(".tpane").forEach(p => { p.hidden = p.id !== "t-" + tab; });
   if (tab === "verlauf") renderVerlauf();
@@ -139,7 +140,11 @@ function renderVerlauf() {
         .map(s => `${esc(s.name)} ${esc(rs[e[k.id][s.id]].emoji)}`);
       return `<span title="${esc(k.name)}">${esc(k.emoji || "⭐")} ${esc(rs[rateIdx(v)].emoji)}${subs.length ? ` <small>(${subs.join(", ")})</small>` : ""}</span>`;
     }).join("");
-    rows.push(`<div class="dayrow"><span class="d">${dayLabel(d)}</span><span class="p" style="color:${sc.g == null ? "var(--fg3)" : rs[rateIdx(sc.g * 3)].color}">${sc.g == null ? "–" : Math.round(sc.g * 100) + " %"}</span><span class="e">${parts}</span></div>`);
+    const ab = e.abschluss;
+    const abHtml = ab ? `<div class="ab-show">${ab.done ? "<b>🌙 Abgeschlossen (+10 %)</b>" : "<b>🌙 Abschluss angefangen</b>"}
+      ${[["gut", "Gut gelungen"], ["dank", "Dankbar für"], ["neu", "Neu erfahren"]].filter(([id]) => (ab[id] || "").trim()).map(([id, l]) => `<div><span>${l}:</span> ${esc(ab[id].trim())}</div>`).join("")}
+      ${(ab.sorgen || []).map(x => `<div class="sorg"><span>Sorge (gefressen):</span> ${esc(x)}</div>`).join("")}</div>` : "";
+    rows.push(`<div class="dayrow"><span class="d">${dayLabel(d)}</span><span class="p" style="color:${sc.g == null ? "var(--fg3)" : rs[rateIdx(sc.g * 3)].color}">${sc.g == null ? "–" : Math.round(sc.g * 100) + " %"}</span><span class="e">${parts}</span></div>${abHtml}`);
   }
   $("#c-days").innerHTML = rows.join("") || `<p class="muted" style="margin:0">In diesem Zeitraum keine Einträge.</p>`;
 }
@@ -244,12 +249,22 @@ function renderZugang() {
   $("#btn-preview").href = linkFor(c).replace("#k=", "#preview=1&k=");
   $("#c-name").value = c.name; $("#c-note").value = c.note || "";
   $("#c-scene").innerHTML = SCENES.map(s => `<option value="${s.id}" ${c.scene === s.id ? "selected" : ""}>${s.name}</option>`).join("");
+  renderThemes();
   $("#c-motto-on").setAttribute("aria-checked", !!c.motto_on);
   $("#c-active").setAttribute("aria-checked", !!c.active);
 }
 $("#c-name").addEventListener("input", ev => { const v = ev.target.value.trim(); if (v) { patch({ name: v }); $("#title").textContent = v; } });
 $("#c-note").addEventListener("input", ev => patch({ note: ev.target.value }));
-$("#c-scene").addEventListener("change", ev => { patch({ scene: ev.target.value, theme: null }, true); applyTheme(themeFor(ev.target.value), rates(cur())); });
+$("#c-scene").addEventListener("change", ev => { patch({ scene: ev.target.value, theme: null }, true); applyTheme(themeOf(cur()), rates(cur())); renderThemes(); });
+function renderThemes() {
+  const t = themeOf(cur());
+  $("#c-themes").innerHTML = THEMES.map(x => `<button class="theme ${t.bg === x.bg && t.ac === x.ac ? "on" : ""}" data-theme="${x.id}" style="--t-bg:${x.bg};--t-ac:${x.ac}"><i></i>${x.name}</button>`).join("");
+  $("#c-accent").value = t.ac; $("#c-bg").value = t.bg;
+}
+function setTheme(t) { patch({ theme: t }); applyTheme(themeOf(cur()), rates(cur())); renderThemes(); }
+$("#c-themes").addEventListener("click", ev => { const b = ev.target.closest("[data-theme]"); if (!b) return; const x = THEMES.find(y => y.id === b.dataset.theme); setTheme({ bg: x.bg, ac: x.ac }); });
+$("#c-accent").addEventListener("input", ev => setTheme({ ...themeOf(cur()), ac: ev.target.value }));
+$("#c-bg").addEventListener("input", ev => setTheme({ ...themeOf(cur()), bg: ev.target.value }));
 $("#c-motto-on").onclick = () => { patch({ motto_on: !cur().motto_on }, true); renderZugang(); };
 $("#c-active").onclick = () => {
   if (cur().active && !confirm("Zugang sperren? Der Klient kann die App dann nicht mehr nutzen, bis du ihn wieder aktivierst.")) return;

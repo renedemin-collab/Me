@@ -39,3 +39,8 @@ select.field { appearance: auto; }
 .dayrow .p { width: 48px; flex: none; font-weight: 700; text-align: right; }
 .dayrow .e { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--fg2); font-size: 13px; }
 .dayrow .e span { white-space: nowrap; }
+.ab-show { margin: -2px 0 8px 102px; font-size: 13px; color: var(--fg2); display: grid; gap: 4px; }
+.ab-show b { color: var(--ac); font-size: 12px; }
+.ab-show span { color: var(--fg3); }
+.ab-show .sorg span { color: #e88; }
+@media (max-width: 420px) { .ab-show { margin-left: 0; } }

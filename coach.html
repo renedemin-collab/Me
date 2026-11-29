@@ -95,8 +95,12 @@
         <h3>Klient</h3>
         <div class="stack">
           <label class="lbl">Name<input class="field" id="c-name" maxlength="60"></label>
-          <label class="lbl">Motiv (der Klient kann es selbst ändern)
+          <label class="lbl">Motiv
             <select class="field" id="c-scene"></select></label>
+          <div class="lbl">Farben
+            <div class="themes" id="c-themes"></div></div>
+          <div class="color-row"><span>Akzent</span><input type="color" id="c-accent"></div>
+          <div class="color-row"><span>Hintergrund</span><input type="color" id="c-bg"></div>
           <div class="toggle-row"><span>Motto anzeigen</span><button class="switch" id="c-motto-on" role="switch" aria-checked="true"><i></i></button></div>
           <div class="toggle-row"><span>Zugang aktiv</span><button class="switch" id="c-active" role="switch" aria-checked="true"><i></i></button></div>
           <label class="lbl">Notiz (sieht nur du)<textarea class="field" id="c-note" rows="3"></textarea></label>

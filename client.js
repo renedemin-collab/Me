@@ -54,7 +54,7 @@ async function pull() {
   const days = { ...(r.days || {}) };
   for (const k of Object.keys(data.pending)) { if (data.days[k]) days[k] = data.days[k]; else delete days[k]; }
   const prefs = data.prefsPending && data.cfg ? { motto: data.cfg.motto } : {};
-  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, routines: r.routines || [], adhs: !!r.adhs, termine: r.termine || [], ...prefs };
+  data.cfg = { name: r.name, cats: r.cats || [], rates: r.rates, scene: r.scene, theme: r.theme, motto_on: r.motto_on, motto: r.motto, zrm: r.zrm || {}, routines: r.routines || [], adhs: !!r.adhs, termine: r.termine || [], ...prefs };
   data.days = days;
   save();
   return true;
@@ -182,14 +182,27 @@ function rateButtons(c, sub, val, small) {
   </div>`;
 }
 function renderMotto() {
-  const el = $("#motto-card"), m = cfg().motto || {}, on = cfg().motto_on;
+  const el = $("#motto-card"), m = cfg().motto || {}, z = zrm(), on = cfg().motto_on;
+  const bild = z.bild && (m.bild || "").trim(), body = z.body && (m.body || "").trim();
+  if (!on && (bild || body)) {
+    el.hidden = false;
+    el.innerHTML = `<div class="motto-actions">${bild ? `<button class="pill ${mottoShow === "bild" ? "on" : ""}" data-act="bild">Mein Bild</button>` : ""}${body ? `<button class="pill ${mottoShow === "body" ? "on" : ""}" data-act="body">Im Körper</button>` : ""}</div>${mottoExtra(bild, body)}`;
+    return;
+  }
   el.hidden = !on;
   if (!on) return;
   el.innerHTML = (m.text || "").trim()
-    ? `<p class="motto-text">${esc(m.text.trim())}</p>`
+    ? `<p class="motto-text">${esc(m.text.trim())}</p>${bild || body ? `<div class="motto-actions">${bild ? `<button class="pill ghost ${mottoShow === "bild" ? "on" : ""}" data-act="bild">Mein Bild</button>` : ""}${body ? `<button class="pill ghost ${mottoShow === "body" ? "on" : ""}" data-act="body">Im Körper</button>` : ""}</div>` : ""}${mottoExtra(bild, body)}`
     : `<p class="motto-empty">Dein Motto fehlt noch.</p><button class="pill" data-act="edit">Motto festlegen</button>`;
 }
-$("#motto-card").addEventListener("click", ev => { if (ev.target.closest("[data-act=edit]")) show("setup"); });
+let mottoShow = "";
+const zrm = () => cfg().zrm || {};
+const mottoExtra = (bild, body) => mottoShow === "bild" && bild ? `<p class="motto-body">${esc(bild)}</p>` : mottoShow === "body" && body ? `<p class="motto-body">${esc(body)}</p>` : "";
+$("#motto-card").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.act === "edit") return show("setup");
+  mottoShow = mottoShow === b.dataset.act ? "" : b.dataset.act; renderMotto();
+});
 function renderToday() {
   const k = iso(cur), e = dayEntry(k);
   $("#day-label").textContent = dayLabel(cur);
@@ -202,11 +215,13 @@ function renderToday() {
         <div class="cat-ico ${v != null ? "done" : ""}" style="--cc:${esc(c.color)}">${catIcon(c)}</div>
         <div><h2 class="cat-title">${esc(c.name)}</h2><div class="cat-sub">${r == null ? (subs.length ? subs.map(s => esc(s.name)).join(" · ") : "Wie war es heute?") : (subs.length ? "Ø " : "") + esc(r.label)}</div></div>
       </div>`;
+    const plan = zrm().plans && ((cfg().motto || {}).plans || {})[c.id];
+    const hint = plan && plan.trim() && v != null && v < 1.5 ? `<div class="plan-hint"><b>Dein Wenn-Dann-Plan</b>${esc(plan.trim())}</div>` : "";
     if (subs.length) {
       const sv = (e[c.id] && typeof e[c.id] === "object") ? e[c.id] : {};
-      return `<article class="card cat">${head}${subs.map(s => `<div class="sub"><div class="sub-name">${esc(s.name)}</div>${rateButtons(c, s, sv[s.id], true)}</div>`).join("")}</article>`;
+      return `<article class="card cat">${head}${subs.map(s => `<div class="sub"><div class="sub-name">${esc(s.name)}</div>${rateButtons(c, s, sv[s.id], true)}</div>`).join("")}${hint}</article>`;
     }
-    return `<article class="card cat">${head}${rateButtons(c, null, typeof e[c.id] === "number" ? e[c.id] : null)}</article>`;
+    return `<article class="card cat">${head}${rateButtons(c, null, typeof e[c.id] === "number" ? e[c.id] : null)}${hint}</article>`;
   }).join("") : `<div class="card empty">Dein Coach hat noch keine Kategorien für dich angelegt.</div>`;
 
   renderBanner();
@@ -325,11 +340,24 @@ function prefsChanged() {
 function renderSetup() {
   renderRemind();
   const c = cfg();
-  $("#s-motto").hidden = !c.motto_on;
-  if (document.activeElement !== $("#m-text")) $("#m-text").value = (c.motto && c.motto.text) || "";
+  const z = zrm(), m = c.motto || {};
+  $("#s-motto").hidden = !c.motto_on; $("#s-bild").hidden = !z.bild; $("#s-body").hidden = !z.body; $("#s-plans").hidden = !z.plans;
+  if (document.activeElement !== $("#m-text")) $("#m-text").value = m.text || "";
+  if (document.activeElement !== $("#m-bild")) $("#m-bild").value = m.bild || "";
+  if (document.activeElement !== $("#m-body")) $("#m-body").value = m.body || "";
+  $("#m-bild-img").src = sceneById(c.scene).strong.src;
+  if (z.plans && !$("#m-plans").contains(document.activeElement)) $("#m-plans").innerHTML = cats().map(k => `<div class="plan-row"><label for="p-${esc(k.id)}">${esc(k.name)}</label>
+    <textarea class="field" rows="2" id="p-${esc(k.id)}" data-plan="${esc(k.id)}" placeholder="Wenn …, dann …">${esc((m.plans || {})[k.id] || "")}</textarea></div>`).join("") || `<p class="muted">Noch keine Kategorien.</p>`;
   $("#s-cats").innerHTML = cats().map(k => `<div class="cat-line"><span class="cat-ico" style="--cc:${esc(k.color)}">${catIcon(k, 20)}</span><div><b>${esc(k.name)}</b>${(k.subs || []).length ? `<div class="muted" style="margin:0">${k.subs.map(s => esc(s.name)).join(" · ")}</div>` : ""}</div></div>`).join("") || `<p class="muted">Noch keine.</p>`;
 }
 $("#m-text").addEventListener("input", ev => { data.cfg.motto = { ...(data.cfg.motto || {}), text: ev.target.value }; prefsChanged(); });
+$("#m-bild").addEventListener("input", ev => { data.cfg.motto = { ...(data.cfg.motto || {}), bild: ev.target.value }; prefsChanged(); });
+$("#m-body").addEventListener("input", ev => { data.cfg.motto = { ...(data.cfg.motto || {}), body: ev.target.value }; prefsChanged(); });
+$("#m-plans").addEventListener("input", ev => {
+  const id = ev.target.dataset.plan; if (!id) return;
+  const m = { ...(data.cfg.motto || {}) }; m.plans = { ...(m.plans || {}), [id]: ev.target.value };
+  data.cfg.motto = m; prefsChanged();
+});
 // ---------- Erinnerungen (Web-Push, bis zu 4 Zeiten) ----------
 const PUSH_KEY = "me.client.push", DEFAULT_TIMES = ["08:00", "12:00", "15:00", "19:00"];
 const pushReg = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY)); } catch (e) { return null; } };

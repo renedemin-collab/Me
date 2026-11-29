@@ -59,3 +59,6 @@ select.field { appearance: auto; }
 .ab-show .rt-ok { color: var(--ac); }
 .ab-show .rt-no { color: var(--fg3); }
 .tabs2 { display: flex; } .tabs2 button { flex: 1; padding-left: 4px; padding-right: 4px; } .tabs2 button[hidden] { display: none; }
+.motto-show .zrm-p { font: 14px/1.4 -apple-system, sans-serif; color: var(--fg); }
+.motto-show p + .muted { margin-top: 10px; }
+.motto-show .zrm-p b { color: var(--ac); }

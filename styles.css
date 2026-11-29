@@ -308,3 +308,42 @@ main {
   background: rgba(244, 197, 66, .1); border: 1px solid rgba(244, 197, 66, .3); color: var(--gray-100);
 }
 .plan-hint b { color: var(--yellow); display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
+
+/* Himmel: ab 70 % ohne Raben, ab 80 % ohne Wolken */
+.scene-img.sky1, .scene-img.sky2 { opacity: 0; transition: opacity 1.8s ease; }
+.scene[data-sky="1"] .sky1, .scene[data-sky="2"] .sky1, .scene[data-sky="2"] .sky2 { opacity: 1; }
+
+/* Sturm */
+.storm { position: absolute; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 1.5s ease, visibility 0s linear 1.5s; }
+.scene.stormy .storm { opacity: 1; visibility: visible; transition: opacity 1.5s ease; }
+.scene.stormy .scene-inner { animation: sway 6s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: translate(-50%, -29.5%) rotate(0); } 50% { transform: translate(-50%, -29.5%) translateX(-3px) rotate(-.25deg); } }
+.storm-dark { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, rgba(2, 6, 12, .35), rgba(1, 3, 7, .78) 75%); }
+.rain { position: absolute; inset: -20% -20%; opacity: .55; }
+.rain.r1 {
+  background-image: repeating-linear-gradient(105deg, transparent 0 22px, rgba(170, 190, 210, .22) 22px 23px, transparent 23px 60px);
+  background-size: 120px 300px; animation: rain 0.55s linear infinite;
+}
+.rain.r2 {
+  background-image: repeating-linear-gradient(100deg, transparent 0 35px, rgba(190, 205, 220, .14) 35px 36px, transparent 36px 90px);
+  background-size: 180px 420px; animation: rain 0.85s linear infinite; opacity: .45;
+}
+@keyframes rain { from { background-position: 0 0; } to { background-position: -80px 300px; } }
+.flash { position: absolute; inset: 0; background: rgba(210, 225, 255, .9); opacity: 0; mix-blend-mode: overlay; animation: flash 9s linear infinite 2s; }
+@keyframes flash { 0%, 88%, 100% { opacity: 0; } 89% { opacity: .9; } 90% { opacity: .1; } 91.5% { opacity: .7; } 93% { opacity: 0; } }
+.flock { position: absolute; inset: 0; overflow: hidden; }
+.crow { position: absolute; left: 0; opacity: .95; will-change: transform; filter: drop-shadow(0 0 1px rgba(170, 195, 220, .75)) drop-shadow(0 0 5px rgba(120, 150, 185, .35)); }
+.crow.c1 { width: 120px; top: 8%;  animation: fly-l 13s linear infinite; }
+.crow.c2 { width: 90px;  top: 22%; animation: fly-r 10s linear infinite -4s; }
+.crow.c3 { width: 64px;  top: 38%; animation: fly-l 9s linear infinite -2s; }
+.crow.c4 { width: 110px; top: 50%; animation: fly-r 15s linear infinite -9s; }
+.crow.c5 { width: 52px;  top: 15%; animation: fly-l 11s linear infinite -7s; }
+.crow.c6 { width: 72px;  top: 62%; animation: fly-r 12s linear infinite -1s; }
+/* rabe-1 schaut nach links, rabe-2 nach rechts */
+@keyframes fly-l { 0% { transform: translate(110vw, 0) rotate(-4deg); } 25% { transform: translate(80vw, -18px) rotate(3deg); } 50% { transform: translate(45vw, 10px) rotate(-3deg); } 75% { transform: translate(15vw, -14px) rotate(4deg); } 100% { transform: translate(-40vw, 6px) rotate(-2deg); } }
+@keyframes fly-r { 0% { transform: translate(-40vw, 0) rotate(3deg); } 25% { transform: translate(5vw, -16px) rotate(-3deg); } 50% { transform: translate(40vw, 12px) rotate(4deg); } 75% { transform: translate(75vw, -10px) rotate(-3deg); } 100% { transform: translate(115vw, 4px) rotate(2deg); } }
+.scene:not(.stormy) .storm * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .rain, .flash, .crow, .scene.stormy .scene-inner { animation: none !important; }
+  .crow.c1 { left: 60%; } .crow.c2 { left: 5%; } .crow.c3 { left: 70%; } .crow.c4 { left: 20%; } .crow.c5 { left: 40%; } .crow.c6 { left: 75%; }
+}

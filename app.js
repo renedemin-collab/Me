@@ -59,8 +59,18 @@ let cur = todayDate();
 let range = 7;
 
 // ---------- Leuchtturm ----------
-function setGlow(g) {
-  document.documentElement.style.setProperty("--b", g.toFixed(3));
+// Lampe + Himmel: ab 70 % ohne Raben, ab 80 % ohne Wolken; Sturm = kein Licht, Regen, mehr Raben
+function setGlow(g, storm = false) {
+  document.documentElement.style.setProperty("--b", (storm ? 0 : g).toFixed(3));
+  const sc = $("#scene");
+  sc.dataset.sky = g >= .8 ? "2" : g >= .7 ? "1" : "0";
+  sc.classList.toggle("stormy", storm);
+}
+// Sturm unter 25 %: heute erst ab 15 Uhr, vergangene Tage immer
+function isStorm(k, g) {
+  if (g >= .25) return false;
+  if (k < iso(todayDate())) return true;
+  return new Date().getHours() >= 15;
 }
 
 // ---------- Heute ----------
@@ -104,7 +114,8 @@ function renderToday() {
 
   renderMottoCard(k);
   const sc = dayScore(k);
-  setGlow(sc.glow);
+  const storm = isStorm(k, sc.glow);
+  setGlow(sc.glow, storm);
   const pct = Math.round(sc.glow * 100);
   const el = $("#glow-pct");
   el.textContent = `${pct} %`;
@@ -112,6 +123,7 @@ function renderToday() {
   $("#glow-label").textContent = sc.n === 0
     ? (dayLabel(cur) === "Heute" ? "Wie geht's dir heute?" : "Noch nichts eingetragen")
     : sc.n < CATS.length ? `Leuchtkraft · ${sc.n} von ${CATS.length} bewertet` : "Leuchtkraft";
+  if (storm) $("#glow-label").textContent = "Sturm – " + $("#glow-label").textContent;
 }
 
 $("#cats").addEventListener("click", ev => {
@@ -219,7 +231,7 @@ function renderStats() {
     $("#stats").innerHTML = `<div class="card empty">Noch keine Einträge.<br>Bewerte unter <b>Heute</b> deinen Tag – dann siehst du hier, wie hell dein Leuchtturm über die Zeit strahlt.</div>`;
     setGlow(0); return;
   }
-  setGlow(a || 0);
+  setGlow(a || 0, a != null && a < .25);
 
   const per = CATS.map(c => ({ c, s: catStats(days, c.id), p: catStats(prev, c.id) }));
   const rated = per.filter(x => x.s.avg != null).sort((x, y) => y.s.avg - x.s.avg);
@@ -435,4 +447,6 @@ addEventListener("scroll", () => topbar.classList.toggle("scrolled", scrollY > 3
 
 renderToday();
 syncRuecken();
+// um 15 Uhr (und Mitternacht) ohne Neuladen umschalten
+setInterval(() => { if (!document.hidden && $("#view-today").classList.contains("active")) renderToday(); }, 60000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

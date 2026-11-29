@@ -16,13 +16,30 @@
 <body>
 
 <!-- Leuchtturm: Bild + Lichtschichten, gemeinsam skaliert, damit die Lampe immer an der richtigen Stelle sitzt -->
-<div class="scene" aria-hidden="true">
+<div class="scene" id="scene" aria-hidden="true" data-sky="0">
   <div class="scene-inner">
     <img src="leuchtturm.jpg" alt="" class="scene-img">
+    <img src="leuchtturm-ohne-raben.jpg" alt="" class="scene-img sky1">
+    <img src="leuchtturm-klar.jpg" alt="" class="scene-img sky2">
     <div class="halo"></div>
     <div class="beams"><div class="beam-rot"></div></div>
     <div class="core"></div>
     <div class="dark"></div>
+  </div>
+  <!-- Sturm (ab 15 Uhr unter 25 %) -->
+  <div class="storm">
+    <div class="storm-dark"></div>
+    <div class="flock">
+      <img src="rabe-1.png" alt="" class="crow c1">
+      <img src="rabe-2.png" alt="" class="crow c2">
+      <img src="rabe-1.png" alt="" class="crow c3">
+      <img src="rabe-2.png" alt="" class="crow c4">
+      <img src="rabe-1.png" alt="" class="crow c5">
+      <img src="rabe-2.png" alt="" class="crow c6">
+    </div>
+    <div class="rain r1"></div>
+    <div class="rain r2"></div>
+    <div class="flash"></div>
   </div>
 </div>
 

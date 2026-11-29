@@ -1,6 +1,6 @@
 // me – Offline-Cache für die App-Dateien.
-const CACHE = "me-v6";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "leuchtturm.jpg", "manifest.webmanifest",
+const CACHE = "me-v7";
+const SHELL = ["./", "index.html", "styles.css", "app.js", "leuchtturm.jpg", "leuchtturm-ohne-raben.jpg", "leuchtturm-klar.jpg", "rabe-1.png", "rabe-2.png", "manifest.webmanifest",
   "icons/icon-192.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

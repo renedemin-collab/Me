@@ -71,3 +71,4 @@ select.field { appearance: auto; }
 .theme { position: relative; }
 .theme .del { margin-left: 4px; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: rgba(0,0,0,.35); color: var(--fg2); font-size: 13px; line-height: 1; }
 #c-save-theme { margin-top: 6px; }
+.dayrow .felt { color: var(--ac); font-weight: 700; }

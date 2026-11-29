@@ -224,6 +224,7 @@ window.MeShared = (() => {
       }).join("");
       return rows ? `<div class="sub-stats">${rows}</div>` : "";
     };
+    const felt = days.filter(d => (daysObj[iso(d)] || {}).motto).length;
     const html = `
       <div class="kpis">
         <div class="card kpi"><b class="y">${pctTxt(a)}</b><span>Ø ${kraft}</span></div>
@@ -231,6 +232,7 @@ window.MeShared = (() => {
         <div class="card kpi"><b>${streak}</b><span>Tage in Folge</span></div>
       </div>
       <div class="card"><h3>${kraft} pro Tag</h3><p class="muted">${trend || "Je höher, desto stärker."}</p>${chart}</div>
+      ${felt ? `<div class="card"><h3>Motto gespürt</h3><p class="muted" style="margin:0">An <b style="color:var(--ac)">${felt} von ${range}</b> Tagen bewusst ans Motto gedacht.</p></div>` : ""}
       ${insight}
       ${per.map(({ c, s: cs, p }) => {
         const tot = cs.vals.length;

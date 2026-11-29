@@ -51,12 +51,13 @@ const dayEntry = k => data.days[k] || {};
 const SHARE_DEFAULT = { all: true, ratings: true, routinen: true, abschluss: true, sorgen: true, zrm: true };
 const share = () => ({ ...SHARE_DEFAULT, ...(data.share || {}) });
 const shares = key => { const s = share(); return s.all && s[key] !== false; };
-const META = ["routinen", "abschluss"];
+const META = ["routinen", "abschluss", "motto"];
 function forCoach(e) {
   if (!e || !share().all) return {};
   const out = {};
   for (const [k, v] of Object.entries(e)) {
     if (k === "routinen") { if (shares("routinen")) out.routinen = v; }
+    else if (k === "motto") { if (shares("zrm")) out.motto = v; }
     else if (k === "abschluss") {
       const a = {};
       if (shares("abschluss")) for (const f of ["gut", "dank", "neu", "done"]) if (v[f] != null && v[f] !== "") a[f] = v[f];
@@ -73,6 +74,7 @@ function mergeDay(server, local) {
   const m = { ...(server || {}) };
   if (!shares("ratings")) for (const [k, v] of Object.entries(local)) if (!META.includes(k)) m[k] = v;
   if (!shares("routinen") && local.routinen) m.routinen = local.routinen;
+  if (!shares("zrm") && local.motto) m.motto = local.motto;
   if ((!shares("abschluss") || !shares("sorgen")) && local.abschluss) {
     const a = { ...(m.abschluss || {}) }, la = local.abschluss;
     if (!shares("abschluss")) for (const f of ["gut", "dank", "neu", "done"]) if (la[f] != null) a[f] = la[f];
@@ -242,8 +244,9 @@ function renderMotto() {
   }
   el.hidden = !on;
   if (!on) return;
+  const felt = !!dayEntry(iso(cur)).motto;
   el.innerHTML = (m.text || "").trim()
-    ? `<p class="motto-text">${esc(m.text.trim())}</p>${bild || body ? `<div class="motto-actions">${bild ? `<button class="pill ghost ${mottoShow === "bild" ? "on" : ""}" data-act="bild">Mein Bild</button>` : ""}${body ? `<button class="pill ghost ${mottoShow === "body" ? "on" : ""}" data-act="body">Im Körper</button>` : ""}</div>` : ""}${mottoExtra(bild, body)}`
+    ? `<p class="motto-text">${esc(m.text.trim())}</p><div class="motto-actions"><button class="pill ${felt ? "on" : ""}" data-act="felt">${felt ? "✓ Heute gespürt" : "Motto gespürt"}</button>${bild ? `<button class="pill ghost ${mottoShow === "bild" ? "on" : ""}" data-act="bild">Mein Bild</button>` : ""}${body ? `<button class="pill ghost ${mottoShow === "body" ? "on" : ""}" data-act="body">Im Körper</button>` : ""}</div>${mottoExtra(bild, body)}`
     : `<p class="motto-empty">Dein Motto fehlt noch.</p><button class="pill" data-act="edit">Motto festlegen</button>`;
 }
 let mottoShow = "";
@@ -252,6 +255,13 @@ const mottoExtra = (bild, body) => mottoShow === "bild" && bild ? `<p class="mot
 $("#motto-card").addEventListener("click", ev => {
   const b = ev.target.closest("[data-act]"); if (!b) return;
   if (b.dataset.act === "edit") return show("setup");
+  if (b.dataset.act === "felt") {
+    const k = iso(cur), e = { ...dayEntry(k) };
+    if (e.motto) delete e.motto; else e.motto = 1;
+    setDay(k, e);
+    if (navigator.vibrate) navigator.vibrate(e.motto ? [10, 40, 10] : 8);
+    return renderMotto();
+  }
   mottoShow = mottoShow === b.dataset.act ? "" : b.dataset.act; renderMotto();
 });
 function renderToday() {

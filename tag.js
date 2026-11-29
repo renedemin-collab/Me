@@ -33,7 +33,11 @@ window.MeTag = (() => {
 
     function routinesHtml(k) {
       const list = (api.routines() || []).filter(r => r && r.id && (r.name || "").trim());
-      if (!list.length) return "";
+      if (!list.length) return api.setupRoutines && api.key() === iso(todayDate()) ? `<article class="card routinen rt-empty">
+        <h3>Routinen <span class="bonus">+10 %</span></h3>
+        <p class="muted">Lege bis zu 5 Dinge fest, die du einmal am Tag erledigen willst – alle erledigt bringen +10 %.</p>
+        <button class="btn accent" data-rt-setup>Routinen festlegen</button>
+      </article>` : "";
       const done = api.entry(k).routinen || {}, n = list.filter(r => done[r.id]).length;
       return `<article class="card routinen">
         <h3>Routinen <span class="bonus ${n === list.length ? "got" : ""}">${n === list.length ? "✓ +10 %" : `${n}/${list.length} · +10 %`}</span></h3>
@@ -80,6 +84,7 @@ window.MeTag = (() => {
     });
     root.addEventListener("click", async ev => {
       const k = api.key();
+      if (ev.target.closest("[data-rt-setup]")) { api.setupRoutines(); return; }
       const rt = ev.target.closest("[data-rt]");
       if (rt) {
         const e = { ...api.entry(k) }, d = { ...(e.routinen || {}) };

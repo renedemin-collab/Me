@@ -164,6 +164,7 @@ const tag = MeTag.create($("#tag"), {
   changed: () => renderGlow(),
   routines: () => data.routinen || [],
   toast: t => toast(t),
+  setupRoutines: () => { sheet(true); const el = document.querySelector("[data-rt-slot]"); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } },
 });
 let tagWallT;
 // Tagebuch

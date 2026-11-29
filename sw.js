@@ -1,5 +1,5 @@
 // me – Offline-Cache für die App-Dateien.
-const CACHE = "me-v40";
+const CACHE = "me-v41";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "leuchtturm.jpg", "leuchtturm-ohne-raben.jpg", "leuchtturm-klar.jpg", "rabe-1.png", "rabe-2.png", "manifest.webmanifest",
   "client.html", "client.css", "client.js", "shared.js", "sorgenfresser.js", "tag.js", "tag.css", "termine.js", "legal.js", "datenschutz.html", "loewe-traurig.jpg", "loewe-stark.jpg", "loewe-mitte.jpg", "loewe-maehne.png",
   "icons/icon-192.png", "icons/apple-touch-icon.png"];
@@ -12,7 +12,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
     const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r;
-  }).catch(() => caches.match(e.request).then(r => r || caches.match("index.html"))));
+  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("index.html"))));
 });
 
 // Rücken-Erinnerungen

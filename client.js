@@ -17,10 +17,21 @@ const clientId = hash.get("c") || "";
 // Coach: Daten nur für diese Sitzung (Tab) merken
 const store = coach ? sessionStorage : localStorage;
 if (coach && hash.get("k")) sessionStorage.setItem(TOKEN_KEY, hash.get("k"));
-let token = hash.get("k");
+// Zugang auch aus ?k=… (so startet die App vom iPhone-Home-Bildschirm, die einen eigenen Speicher hat)
+let token = hash.get("k") || new URLSearchParams(location.search).get("k");
 if (token && !coach) { localStorage.setItem(TOKEN_KEY, token); }
 if (!token) token = store.getItem(TOKEN_KEY);
-if (location.hash && !coach) history.replaceState(null, "", location.pathname); // Coach: Adresse behalten, damit Neuladen klappt
+// Klient: Zugang sichtbar in der Adresse behalten (?k=…), damit „Zum Home-Bildschirm“ ihn mitnimmt. Coach: Adresse bleibt wie sie ist.
+if (!coach && token) history.replaceState(null, "", location.pathname + "?k=" + encodeURIComponent(token));
+// Eigenes App-Profil für den Klienten: startet direkt mit seinem Zugang (statt der Startseite)
+if (!coach && token) {
+  const abs = p => new URL(p, location.href).href;
+  const mf = { name: "me", short_name: "me", start_url: abs("client.html?k=" + encodeURIComponent(token)), scope: abs("./"), id: abs("client.html"),
+    display: "standalone", background_color: "#0c0c0c", theme_color: "#0c0c0c", lang: "de",
+    icons: [{ src: abs("icons/icon-192.png"), sizes: "192x192", type: "image/png" }, { src: abs("icons/icon-512.png"), sizes: "512x512", type: "image/png" }, { src: abs("icons/icon-maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" }] };
+  const link = document.querySelector('link[rel="manifest"]');
+  if (link) link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(mf));
+}
 
 async function rpc(fn, body) {
   const r = await fetch(SB + fn, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -265,7 +276,16 @@ $("#motto-card").addEventListener("click", ev => {
   }
   mottoShow = mottoShow === b.dataset.act ? "" : b.dataset.act; renderMotto();
 });
+// iPhone/iPad: Anleitung „Zum Home-Bildschirm“, solange me im Browser läuft
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function renderInstall() {
+  const el = $("#ios-install"); if (!el) return;
+  let hide = false; try { hide = localStorage.getItem("me.ios.hint") === "x"; } catch (e) {}
+  el.hidden = !isIOS || standalone || coach || hide;
+}
 function renderToday() {
+  renderInstall();
   const k = iso(cur), e = dayEntry(k);
   $("#day-label").textContent = dayLabel(cur);
   $("#day-next").disabled = k >= iso(todayDate());
@@ -720,3 +740,5 @@ $("#coach-ab").onclick = () => {
   if (curView !== "today") { curView = "today"; show("today"); } else renderToday();
   if (abForce) setTimeout(() => { const el = $(".abschluss"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50);
 };
+
+$("#ios-hide").onclick = () => { try { localStorage.setItem("me.ios.hint", "x"); } catch (e) {} renderInstall(); };

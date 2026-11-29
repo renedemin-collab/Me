@@ -113,6 +113,7 @@ function openClient(id, t) {
 }
 function renderClient() {
   const c = cur(); if (!c) return;
+  $("#btn-preview").href = `client.html#coach=1&c=${encodeURIComponent(c.id)}&k=${c.token}`;
   applyTheme(themeOf(c), rates(c));
   document.querySelectorAll("#ctabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   document.querySelectorAll(".tpane").forEach(p => { p.hidden = p.id !== "t-" + tab; });
@@ -246,7 +247,6 @@ $("#rates-reset").onclick = () => { patch({ rates: null }, true); renderRateEdit
 function renderZugang() {
   const c = cur();
   $("#c-link").value = linkFor(c);
-  $("#btn-preview").href = linkFor(c).replace("#k=", "#preview=1&k=");
   $("#c-name").value = c.name; $("#c-note").value = c.note || "";
   $("#c-scene").innerHTML = SCENES.map(s => `<option value="${s.id}" ${c.scene === s.id ? "selected" : ""}>${s.name}</option>`).join("");
   renderThemes();
@@ -333,6 +333,8 @@ async function start() {
     if (!admin) { setSession(null); view("login"); toast("Dieser Zugang ist kein Admin"); return; }
     await loadAll();
     renderList(); view("list");
+    const back = new URLSearchParams(location.hash.slice(1)).get("c");
+    if (back) { history.replaceState(null, "", location.pathname); if (clients.some(c => c.id === back)) openClient(back); }
   } catch (e) { fail(e); }
 }
 document.addEventListener("visibilitychange", async () => {

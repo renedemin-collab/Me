@@ -89,7 +89,7 @@ window.MeShared = (() => {
     { id: "leuchtturm", name: "Leuchtturm", word: "Leuchtkraft", theme: "ozean",
       sad: { src: "leuchtturm.jpg", w: 852, h: 1846, fx: .507, fy: .295, zoom: 1, cover: 1, ty: .295 },
       strong: { src: "leuchtturm-klar.jpg", w: 852, h: 1846, fx: .507, fy: .295, zoom: 1, cover: 1, ty: .295 },
-      glow: { x: .507, y: .295 }, beam: true },
+      glow: { x: .507, y: .295 }, beam: true, blend: true },
     { id: "tanz", name: "Tänzerin", word: "Leichtigkeit", theme: "rosegold", light: .78,
       sad: { src: "tanz-traurig.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.4, zoom: 1.6, cover: 1, ty: 0.26 },
       mid: { src: "tanz-mitte.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.33, zoom: 1.6, cover: 1, ty: 0.26 },

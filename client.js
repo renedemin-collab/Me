@@ -151,8 +151,11 @@ function setScene(g) {
   const r = document.documentElement.style, sc = $("#scene");
   if (g == null) { r.setProperty("--mix", 1); r.setProperty("--bright", .4); r.setProperty("--glowop", 0); r.setProperty("--mane", 0); r.setProperty("--tint", 0); sc.classList.remove("rainy", "sparkle"); return; }
   // Mit Zwischenbild (Löwe): traurig → mittel (ab ~25 %) → stark (ab ~60 %); sonst direkt überblenden
-  if (scene && scene.mid) { r.setProperty("--mid", smooth(.22, .4, g).toFixed(3)); r.setProperty("--mix", smooth(.58, .76, g).toFixed(3)); }
-  else { r.setProperty("--mid", 0); r.setProperty("--mix", smooth(.38, .62, g).toFixed(3)); }
+  // Bildwechsel in klaren Stufen (nie zwei Motive halb übereinander); die CSS-Übergänge blenden beim Wechsel weich über.
+  // Nur deckungsgleiche Bilder (Leuchtturm) werden stufenlos überblendet.
+  if (scene && scene.blend) { r.setProperty("--mid", 0); r.setProperty("--mix", smooth(.38, .62, g).toFixed(3)); }
+  else if (scene && scene.mid) { r.setProperty("--mid", g >= .3 ? 1 : 0); r.setProperty("--mix", g >= .6 ? 1 : 0); }
+  else { r.setProperty("--mid", 0); r.setProperty("--mix", g >= .5 ? 1 : 0); }
   // von ganz dunkel (0 %) bis hell (100 %); die Mähne beginnt ab 45 % golden zu leuchten
   r.setProperty("--bright", ((.22 + .78 * g) * ((scene && scene.light) || 1)).toFixed(3)); // helle Motive etwas gedämpft, damit die Schrift lesbar bleibt
   r.setProperty("--mane", smooth(.45, 1, g).toFixed(3));
@@ -289,15 +292,86 @@ function prefsChanged() {
   st = setTimeout(() => { $("#saved").textContent = "Änderungen werden automatisch gespeichert."; sync(); }, 1200);
 }
 function renderSetup() {
+  renderRemind();
   const c = cfg();
   $("#s-motto").hidden = !c.motto_on;
   if (document.activeElement !== $("#m-text")) $("#m-text").value = (c.motto && c.motto.text) || "";
   $("#s-cats").innerHTML = cats().map(k => `<div class="cat-line"><span class="cat-ico" style="--cc:${esc(k.color)}">${catIcon(k, 20)}</span><div><b>${esc(k.name)}</b>${(k.subs || []).length ? `<div class="muted" style="margin:0">${k.subs.map(s => esc(s.name)).join(" · ")}</div>` : ""}</div></div>`).join("") || `<p class="muted">Noch keine.</p>`;
 }
 $("#m-text").addEventListener("input", ev => { data.cfg.motto = { ...(data.cfg.motto || {}), text: ev.target.value }; prefsChanged(); });
-$("#btn-logout").onclick = () => {
+// ---------- Erinnerungen (Web-Push, bis zu 4 Zeiten) ----------
+const PUSH_KEY = "me.client.push", DEFAULT_TIMES = ["08:00", "12:00", "15:00", "19:00"];
+const pushReg = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY)); } catch (e) { return null; } };
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const b64ToBytes = b64 => Uint8Array.from(atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), ch => ch.charCodeAt(0));
+function readTimes() {
+  const t = [...new Set([...document.querySelectorAll("[data-rm]")].map(el => el.value).filter(v => /^\d\d:\d\d$/.test(v)))].sort().slice(0, 4);
+  return t.length ? t : null; // keine Zeiten = Standard
+}
+function renderRemind() {
+  if (coach) { $("#s-remind").hidden = true; return; } // Coach schaut nur zu – sein Handy soll keine Klienten-Erinnerungen abonnieren
+  const reg = pushReg(), times = (reg && reg.times) || DEFAULT_TIMES;
+  $("#rm-switch").setAttribute("aria-checked", !!reg);
+  document.querySelectorAll("[data-rm]").forEach((el, i) => { if (document.activeElement !== el) el.value = times[i] || ""; });
+  $("#rm-times").classList.toggle("off", !reg);
+  if (!pushSupported()) { $("#rm-switch").disabled = true; $("#rm-hint").textContent = "Dieses Handy kann keine Erinnerungen empfangen. Auf dem iPhone: me zuerst zum Home-Bildschirm hinzufügen und von dort öffnen."; }
+  else if (Notification.permission === "denied") $("#rm-hint").textContent = "Mitteilungen sind für me blockiert. Erlaube sie in den Handy-Einstellungen (Chrome → Website-Einstellungen → Benachrichtigungen).";
+}
+async function pushSave(times) {
+  const sw = await navigator.serviceWorker.ready;
+  let sub = await sw.pushManager.getSubscription();
+  if (!sub) {
+    const vapid = await rpc("me_vapid");
+    sub = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapid) });
+  }
+  const j = sub.toJSON();
+  const ok = await rpc("me_client_push_on", { p_token: token, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_times: times });
+  if (ok === false) throw new Error("revoked");
+  localStorage.setItem(PUSH_KEY, JSON.stringify({ endpoint: j.endpoint, times }));
+}
+async function pushOff() {
+  const reg = pushReg();
+  if (reg) { try { await rpc("me_client_push_off", { p_token: token, p_endpoint: reg.endpoint }); } catch (e) {} }
+  localStorage.removeItem(PUSH_KEY);
+  try { const sw = await navigator.serviceWorker.ready; const sub = await sw.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
+}
+$("#rm-switch").onclick = async () => {
+  const btn = $("#rm-switch"); btn.disabled = true;
+  try {
+    if (pushReg()) { await pushOff(); toast("Erinnerungen aus"); }
+    else {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") toast("Ohne Erlaubnis keine Erinnerungen");
+      else {
+        const times = readTimes();
+        await pushSave(times);
+        const sw = await navigator.serviceWorker.ready;
+        sw.showNotification("me", { body: `Erinnerungen sind an: ${(times || DEFAULT_TIMES).map(t => t.replace(/^0/, "")).join(" · ")} Uhr`, icon: "icons/icon-192.png", tag: "me-test" });
+        toast("Erinnerungen an");
+      }
+    }
+  } catch (e) { toast("Hat nicht geklappt – Internet an?"); }
+  btn.disabled = false; renderRemind();
+};
+let rmT;
+$("#rm-times").addEventListener("change", () => {
+  if (!pushReg()) { renderRemind(); return; }
+  clearTimeout(rmT);
+  rmT = setTimeout(async () => {
+    try { await pushSave(readTimes()); toast("Zeiten gespeichert"); } catch (e) { toast("Speichern hat nicht geklappt"); }
+    renderRemind();
+  }, 400);
+});
+$("#rm-default").onclick = async () => {
+  document.querySelectorAll("[data-rm]").forEach((el, i) => { el.value = DEFAULT_TIMES[i]; });
+  if (pushReg()) { try { await pushSave(null); toast("Standardzeiten gespeichert"); } catch (e) { toast("Speichern hat nicht geklappt"); } }
+  renderRemind();
+};
+
+$("#btn-logout").onclick = async () => {
   if (Object.keys(data.pending).length && !confirm("Es sind noch nicht alle Bewertungen übertragen. Trotzdem abmelden?")) return;
   if (!confirm("Von diesem Gerät abmelden? Um wieder hineinzukommen, brauchst du deinen persönlichen Link.")) return;
+  await pushOff();
   store.removeItem(TOKEN_KEY); store.removeItem(DATA_KEY);
   location.replace("./");
 };

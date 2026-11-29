@@ -347,3 +347,11 @@ main {
   .rain, .flash, .crow, .scene.stormy .scene-inner { animation: none !important; }
   .crow.c1 { left: 60%; } .crow.c2 { left: 5%; } .crow.c3 { left: 70%; } .crow.c4 { left: 20%; } .crow.c5 { left: 40%; } .crow.c6 { left: 75%; }
 }
+
+/* Hintergrund speichern */
+.wall { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--glass-line); border-radius: 14px; background: var(--blue-800); }
+.wall .muted { margin: 0; }
+.btn.accent { background: var(--yellow); color: var(--navy); border-color: var(--yellow); }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--gray-300); }
+.check input { width: 18px; height: 18px; accent-color: var(--yellow); }
+.sheet { max-height: 92vh; overflow-y: auto; }

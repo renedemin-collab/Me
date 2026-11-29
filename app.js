@@ -60,7 +60,9 @@ let range = 7;
 
 // ---------- Leuchtturm ----------
 // Lampe + Himmel: ab 70 % ohne Raben, ab 80 % ohne Wolken; Sturm = kein Licht, Regen, mehr Raben
+let sceneState = { g: 0, storm: false };
 function setGlow(g, storm = false) {
+  sceneState = { g, storm };
   document.documentElement.style.setProperty("--b", (storm ? 0 : g).toFixed(3));
   const sc = $("#scene");
   sc.dataset.sky = g >= .8 ? "2" : g >= .7 ? "1" : "0";
@@ -342,6 +344,77 @@ function shareMotto() {
   caches.open("medata").then(c => c.put("motto", new Response(JSON.stringify({ text: motto().text.trim() }), { headers: { "Content-Type": "application/json" } }))).catch(() => {});
 }
 shareMotto();
+
+// ---------- Handy-Hintergrund ----------
+async function makeWallpaper(withMotto) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3.5);
+  const W = Math.round(Math.min(screen.width, screen.height) * dpr), H = Math.round(Math.max(screen.width, screen.height) * dpr);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  const { g, storm } = sceneState, b = storm ? 0 : g;
+  const imgs = document.querySelectorAll(".scene-img");
+  const img = imgs[g >= .8 ? 2 : g >= .7 ? 1 : 0];
+  if (!img.complete) await img.decode().catch(() => {});
+  // wie in der App: Bild füllt den Schirm, Lampe bei ~29,5 % Höhe
+  const iw = Math.max(W, H * 852 / 1846), ih = iw * 1846 / 852;
+  const ix = (W - iw) / 2, iy = H * .295 - ih * .295;
+  x.fillStyle = "#08131f"; x.fillRect(0, 0, W, H);
+  x.drawImage(img, ix, iy, iw, ih);
+  const lx = ix + iw * .507, ly = iy + ih * .295;
+  const rg = (r, stops) => { const gr = x.createRadialGradient(lx, ly, 0, lx, ly, r); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; };
+  // Lampe aus: dunkler Fleck
+  x.globalAlpha = (1 - b) * .75; x.fillStyle = rg(iw * .11, [[0, "rgba(3,8,14,.85)"], [.4, "rgba(3,8,14,.5)"], [1, "rgba(3,8,14,0)"]]); x.fillRect(0, 0, W, H);
+  x.globalAlpha = 1; x.globalCompositeOperation = "screen";
+  if (b > 0) {
+    x.globalAlpha = b * b * .9; x.fillStyle = rg(iw * .85, [[0, "rgba(255,214,110,.55)"], [.18 / .6, "rgba(244,197,66,.2)"], [.38 / .6, "rgba(244,197,66,.06)"], [1, "rgba(244,197,66,0)"]]); x.fillRect(0, 0, W, H);
+    // Lichtkegel nach links und rechts
+    x.globalAlpha = b * b * .55; x.filter = `blur(${Math.round(6 * dpr)}px)`;
+    for (const dir of [-1, 1]) {
+      const gr = x.createLinearGradient(lx, 0, lx + dir * W * .6, 0);
+      gr.addColorStop(0, "rgba(255,226,140,.8)"); gr.addColorStop(1, "rgba(244,197,66,0)");
+      x.fillStyle = gr; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + dir * W * .7, ly - ih * .05); x.lineTo(lx + dir * W * .7, ly + ih * .05); x.closePath(); x.fill();
+    }
+    x.filter = "none";
+    x.globalAlpha = b; x.fillStyle = rg(iw * .17, [[0, "#fffbe8"], [.1 / .7, "rgba(255,236,160,.95)"], [.24 / .7, "rgba(244,197,66,.7)"], [.48 / .7, "rgba(244,197,66,.18)"], [1, "rgba(244,197,66,0)"]]); x.fillRect(0, 0, W, H);
+  }
+  x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+  if (storm) {
+    const v = x.createRadialGradient(W / 2, H * .3, 0, W / 2, H * .3, H * .8);
+    v.addColorStop(0, "rgba(2,6,12,.35)"); v.addColorStop(.75, "rgba(1,3,7,.78)"); v.addColorStop(1, "rgba(1,3,7,.8)");
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+    const crow = document.querySelector(".crow.c1"), crow2 = document.querySelector(".crow.c2");
+    [[.62, .07, .30, crow], [.05, .2, .22, crow2], [.7, .36, .15, crow], [.12, .5, .25, crow2], [.4, .14, .12, crow]].forEach(([px, py, s, el]) => {
+      x.save(); x.shadowColor = "rgba(170,195,220,.7)"; x.shadowBlur = 2 * dpr; const w = W * s; x.drawImage(el, W * px, H * py, w, w * el.naturalHeight / el.naturalWidth); x.restore();
+    });
+    x.strokeStyle = "rgba(180,200,220,.18)"; x.lineWidth = Math.max(1, dpr * .8);
+    const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+    for (let i = 0; i < 260; i++) { const rx = rnd() * W * 1.2, ry = rnd() * H, l = (20 + rnd() * 40) * dpr; x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx - l * .27, ry + l); x.stroke(); }
+  }
+  const m = motto().text.trim();
+  if (withMotto && m) {
+    const fs = Math.round(W * .052), maxW = W * .78, lines = [];
+    x.font = `italic ${fs}px Georgia, "Noto Serif", serif`;
+    let line = "";
+    for (const w of ("„" + m + "“").split(/\s+/)) { const t = line ? line + " " + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+    lines.push(line);
+    const lh = fs * 1.35, y0 = H * .70 - (lines.length * lh) / 2;
+    x.textAlign = "center"; x.textBaseline = "middle";
+    x.shadowColor = "rgba(0,0,0,.85)"; x.shadowBlur = fs * .5; x.fillStyle = "rgba(230,235,240,.95)";
+    lines.forEach((l, i) => x.fillText(l, W / 2, y0 + i * lh + lh / 2));
+  }
+  return new Promise(res => cv.toBlob(res, "image/png"));
+}
+$("#btn-wall").onclick = async () => {
+  const btn = $("#btn-wall"); btn.disabled = true; btn.textContent = "Wird erstellt …";
+  try {
+    const blob = await makeWallpaper($("#wall-motto").checked);
+    const file = new File([blob], `me-hintergrund-${iso(todayDate())}.png`, { type: "image/png" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast("Bild gespeichert – in der Galerie als Hintergrund festlegen");
+  } catch (e) { toast("Hat nicht geklappt"); }
+  btn.disabled = false; btn.textContent = "Als Handy-Hintergrund speichern";
+};
 
 // ---------- Einstellungen ----------
 const sheet = open => { $("#sheet").hidden = !open; $("#sheet-bg").hidden = !open; };

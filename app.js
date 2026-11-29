@@ -51,7 +51,9 @@ const catById = id => CATS.find(c => c.id === id);
 function dayScore(k) {
   const e = dayEntry(k); let s = 0, n = 0;
   for (const c of CATS) { const v = catVal(e, c); if (v != null) { s += v; n++; } }
-  return { sum: s, n, glow: s / MAX };
+  // Bonus: Tagesabschluss +10 %, Routinen zusammen +10 % (tag.js / shared.js)
+  const b = MeShared.dayBonus(e, data.routinen || []);
+  return { sum: s, n, bonus: b.bonus, glow: Math.min(1, s / MAX + b.bonus) };
 }
 
 // ---------- Zustand ----------
@@ -115,6 +117,11 @@ function renderToday() {
   }).join("");
 
   renderMottoCard(k);
+  tag.render();
+  renderGlow();
+}
+function renderGlow() {
+  const k = iso(cur);
   const sc = dayScore(k);
   const storm = isStorm(k, sc.glow);
   setGlow(sc.glow, storm);
@@ -125,6 +132,7 @@ function renderToday() {
   $("#glow-label").textContent = sc.n === 0
     ? (dayLabel(cur) === "Heute" ? "Wie geht's dir heute?" : "Noch nichts eingetragen")
     : sc.n < CATS.length ? `Leuchtkraft · ${sc.n} von ${CATS.length} bewertet` : "Leuchtkraft";
+  if (sc.bonus) $("#glow-label").textContent += ` · Bonus +${Math.round(sc.bonus * 100)} %`;
   if (storm) $("#glow-label").textContent = "Sturm – " + $("#glow-label").textContent;
 }
 
@@ -143,6 +151,35 @@ $("#cats").addEventListener("click", ev => {
   if (k === iso(todayDate())) syncWall();
   if (navigator.vibrate) navigator.vibrate(8);
   renderToday();
+});
+// Routinen + Tagesabschluss mit Sorgenfresser (gemeinsamer Baustein tag.js, wie bei den Klienten)
+const tag = MeTag.create($("#tag"), {
+  key: () => iso(cur),
+  entry: dayEntry,
+  save: (k, e) => {
+    if (Object.keys(e).length) data.days[k] = e; else delete data.days[k];
+    save();
+    if (k === iso(todayDate())) { clearTimeout(tagWallT); tagWallT = setTimeout(syncWall, 1500); }
+  },
+  changed: () => renderGlow(),
+  routines: () => data.routinen || [],
+  toast: t => toast(t),
+});
+let tagWallT;
+// Tagebuch
+function renderTagebuch() { $("#tagebuch").innerHTML = MeTag.tagebuch(data.days, { search: $("#tb-search").value }); }
+$("#tb-search").addEventListener("input", renderTagebuch);
+// Meine Routinen (bis zu 5, im ⋯-Menü)
+function renderMyRoutines() {
+  const list = data.routinen || [];
+  $("#my-rt").innerHTML = [1, 2, 3, 4, 5].map(i => {
+    const r = list.find(x => x.id === "r" + i) || { name: "" };
+    return `<input class="field" data-rt-slot="r${i}" value="${esc(r.name)}" maxlength="60" placeholder="Routine ${i}${i === 1 ? " – z. B. 10 Min. dehnen" : ""}">`;
+  }).join("");
+}
+$("#my-rt").addEventListener("input", () => {
+  data.routinen = [...document.querySelectorAll("[data-rt-slot]")].map(el => ({ id: el.dataset.rtSlot, name: el.value })).filter(r => r.name.trim());
+  save(); renderToday();
 });
 $("#day-prev").onclick = () => { cur = addDays(cur, -1); renderToday(); };
 $("#day-next").onclick = () => { if (iso(cur) < iso(todayDate())) { cur = addDays(cur, 1); renderToday(); } };
@@ -286,6 +323,7 @@ function show(view) {
   window.scrollTo(0, 0);
   if (view === "stats") renderStats();
   else if (view === "motto") renderMotto();
+  else if (view === "tagebuch") renderTagebuch();
   else renderToday();
 }
 document.querySelector(".tabs").addEventListener("click", ev => {
@@ -577,6 +615,7 @@ document.addEventListener("visibilitychange", () => {
 const topbar = $(".top");
 addEventListener("scroll", () => topbar.classList.toggle("scrolled", scrollY > 30), { passive: true });
 
+renderMyRoutines();
 renderToday();
 syncRuecken();
 syncWall();

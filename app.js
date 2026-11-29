@@ -119,6 +119,7 @@ $("#cats").addEventListener("click", ev => {
   } else if (e[c] === v) delete e[c]; else e[c] = v;
   if (Object.keys(e).length) data.days[k] = e; else delete data.days[k];
   save();
+  if (c === "ruecken" && k === iso(todayDate())) syncRuecken();
   if (navigator.vibrate) navigator.vibrate(8);
   renderToday();
 });
@@ -294,6 +295,65 @@ $("#btn-wipe").onclick = () => {
   data = { v: 1, days: {} }; save(); sheet(false); show("today"); toast("Alles gelöscht");
 };
 
+// ---------- Rücken-Erinnerungen (Web-Push über den Server) ----------
+const SB = "https://iictpaiwrrnpbyxvbiyl.supabase.co/rest/v1/rpc/";
+const SB_KEY = "sb_publishable_1goVIveBhUOlLPlrsH9Tig_shwnLuKw";
+const PUSH_KEY = "me.push";
+const pushReg = () => { try { return JSON.parse(localStorage.getItem(PUSH_KEY)); } catch (e) { return null; } };
+async function rpc(fn, body) {
+  const r = await fetch(SB + fn, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function b64ToBytes(b64) {
+  const s = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, ch => ch.charCodeAt(0));
+}
+function renderRemind() {
+  const btn = $("#btn-remind"), on = !!pushReg();
+  btn.setAttribute("aria-checked", on);
+  if (!pushSupported()) { btn.disabled = true; $("#remind-status").textContent = "Dieses Gerät/dieser Browser kann keine Erinnerungen empfangen. Auf dem iPhone: me erst zum Home-Bildschirm hinzufügen."; }
+  else if (Notification.permission === "denied") { $("#remind-status").textContent = "Mitteilungen sind für me blockiert. Erlaube sie in den Handy-Einstellungen (Chrome → Website-Einstellungen → Benachrichtigungen)."; }
+}
+async function syncRuecken() {
+  const reg = pushReg(); if (!reg) return;
+  const v = catVal(dayEntry(iso(todayDate())), catById("ruecken"));
+  try {
+    const ok = await rpc("me_set_ruecken", { p_id: reg.id, p_token: reg.token, p_date: iso(todayDate()), p_value: v == null ? null : v });
+    if (ok === false) { localStorage.removeItem(PUSH_KEY); renderRemind(); }
+  } catch (e) { /* offline – wird beim nächsten Öffnen nachgeholt */ }
+}
+async function enableRemind() {
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { renderRemind(); toast("Ohne Erlaubnis keine Erinnerungen"); return; }
+  const sw = await navigator.serviceWorker.ready;
+  const vapid = await rpc("me_vapid");
+  let sub = await sw.pushManager.getSubscription();
+  if (sub) await sub.unsubscribe();
+  sub = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapid) });
+  const j = sub.toJSON();
+  const reg = await rpc("me_register", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  localStorage.setItem(PUSH_KEY, JSON.stringify(reg));
+  await syncRuecken();
+  sw.showNotification("me · Rücken", { body: "Erinnerungen sind an: 9:30, 11:15, 13:30 und 16:00 – bis Rücken auf top steht.", icon: "icons/icon-192.png", tag: "me-test" });
+}
+async function disableRemind() {
+  const reg = pushReg();
+  if (reg) { try { await rpc("me_unregister", { p_id: reg.id, p_token: reg.token }); } catch (e) {} }
+  localStorage.removeItem(PUSH_KEY);
+  try { const sw = await navigator.serviceWorker.ready; const sub = await sw.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
+}
+$("#btn-remind").onclick = async () => {
+  const btn = $("#btn-remind"); btn.disabled = true;
+  try {
+    if (pushReg()) { await disableRemind(); toast("Erinnerungen aus"); }
+    else { await enableRemind(); if (pushReg()) toast("Erinnerungen an"); }
+  } catch (e) { toast("Hat nicht geklappt – Internet an?"); }
+  btn.disabled = false; renderRemind();
+};
+renderRemind();
+
 let tt;
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
@@ -302,11 +362,14 @@ function toast(msg) {
 
 // Neuer Tag, während die App offen ist
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && $("#view-today").classList.contains("active")) renderToday();
+  if (document.hidden) return;
+  if ($("#view-today").classList.contains("active")) renderToday();
+  syncRuecken();
 });
 
 const topbar = $(".top");
 addEventListener("scroll", () => topbar.classList.toggle("scrolled", scrollY > 30), { passive: true });
 
 renderToday();
+syncRuecken();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

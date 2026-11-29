@@ -265,3 +265,13 @@ main {
 .meal-stats { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--glass-line); }
 .meal-stat { display: flex; justify-content: space-between; font-size: 13px; color: var(--gray-300); }
 .meal-stat b { font-weight: 650; }
+
+/* Erinnerungen */
+.remind { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--glass-line); border-radius: 14px; background: var(--blue-800); }
+.remind > div { flex: 1; }
+.remind .muted { margin: 2px 0 0; }
+.switch { flex: none; width: 52px; height: 30px; border-radius: 15px; border: 0; background: var(--gray-700); position: relative; transition: background .2s; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--gray-100); transition: transform .2s; }
+.switch[aria-checked="true"] { background: var(--yellow); }
+.switch[aria-checked="true"] i { transform: translateX(22px); background: var(--navy); }
+.switch:disabled { opacity: .5; }

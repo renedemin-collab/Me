@@ -80,7 +80,14 @@
 <div class="sheet-bg" id="sheet-bg" hidden></div>
 <div class="sheet" id="sheet" hidden>
   <h2>Einstellungen</h2>
-  <p class="muted">Deine Einträge bleiben nur auf diesem Gerät gespeichert. Mach ab und zu eine Sicherung.</p>
+  <p class="muted">Deine Einträge bleiben auf diesem Gerät. Mach ab und zu eine Sicherung. Nur wenn Erinnerungen an sind, erfährt der Server, wie dein Rücken heute bewertet ist.</p>
+  <div class="remind">
+    <div>
+      <b>Rücken-Erinnerungen</b>
+      <div class="muted" id="remind-status">9:30 · 11:15 · 13:30 · 16:00 – solange Rücken heute noch nicht auf top steht.</div>
+    </div>
+    <button class="switch" id="btn-remind" role="switch" aria-checked="false" aria-label="Rücken-Erinnerungen"><i></i></button>
+  </div>
   <button class="btn" id="btn-export">Sicherung speichern</button>
   <label class="btn">Sicherung laden<input type="file" id="file-import" accept="application/json,.json" hidden></label>
   <button class="btn danger" id="btn-wipe">Alle Einträge löschen</button>

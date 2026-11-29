@@ -72,3 +72,10 @@ select.field { appearance: auto; }
 .theme .del { margin-left: 4px; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: rgba(0,0,0,.35); color: var(--fg2); font-size: 13px; line-height: 1; }
 #c-save-theme { margin-top: 6px; }
 .dayrow .felt { color: var(--ac); font-weight: 700; }
+.field.hex.sm { width: 92px; flex: none; padding: 8px 6px; font-size: 13px; }
+.ecat-row .name { min-width: 0; }
+.erate .rate-dot { margin: 0 6px; }
+/* Kategorie: Name in voller Breite, Farbcode + Farbwähler in der Zeile darunter */
+.ecat-row { flex-wrap: wrap; }
+.ecat-row .name { flex: 1 1 calc(100% - 64px); }
+.ecat-row .field.hex.sm { margin-left: 62px; width: 110px; }

@@ -226,6 +226,7 @@ function renderCatEditor() {
       <div class="ecat-row">
         <button class="ico-btn ${pickerAt === i ? "on" : ""}" data-act="icon" style="--cc:${esc(c.color || "#e3a54a")}" aria-label="Icon wählen">${catIcon(c)}</button>
         <input class="field name" data-f="name" value="${esc(c.name)}" maxlength="40" placeholder="Name der Kategorie">
+        <input class="field hex sm" data-hex value="${esc((c.color || "#e3a54a").toLowerCase())}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Farbcode">
         <input type="color" data-f="color" value="${esc(c.color || "#e3a54a")}" aria-label="Farbe">
       </div>
       ${pickerAt === i ? `<div class="ico-grid">${Object.entries(ICONS).map(([id, [label]]) => `<button class="ico-opt ${(c.icon || guessIcon(c.name)) === id ? "on" : ""}" data-act="pick" data-icon="${id}" title="${label}" aria-label="${label}">${catIcon({ icon: id })}<span>${label}</span></button>`).join("")}</div>` : ""}
@@ -242,6 +243,13 @@ const saveCats = now => patch({ cats: ccats() }, now);
 $("#s-cats").addEventListener("input", ev => {
   const t = ev.target, box = t.closest(".ecat"); if (!box) return;
   const c = ccats()[+box.dataset.ci];
+  // Farbe: Farbwähler und Farbcode-Feld halten sich gegenseitig aktuell
+  if (t.hasAttribute("data-hex")) {
+    const h = parseHex(t.value); t.classList.toggle("bad", !h && !!t.value.trim()); if (!h) return;
+    c.color = h; box.querySelector('[data-f="color"]').value = h; box.querySelector(".ico-btn").style.setProperty("--cc", h);
+    return saveCats();
+  }
+  if (t.dataset.f === "color") { const hx = box.querySelector("[data-hex]"); hx.value = t.value; hx.classList.remove("bad"); box.querySelector(".ico-btn").style.setProperty("--cc", t.value); }
   if (t.dataset.f) c[t.dataset.f] = t.value;
   else if (t.dataset.sub != null) c.subs[+t.dataset.sub].name = t.value;
   saveCats();
@@ -281,12 +289,20 @@ function renderRateEditor() {
   $("#s-rates").innerHTML = rates(cur()).map((r, i) => `<div class="erate" data-ri="${i}">
       <span class="rate-dot" style="background:${esc(r.color)}"></span>
       <input class="field" data-f="label" value="${esc(r.label)}" maxlength="14" aria-label="Wort Stufe ${i + 1}">
+      <input class="field hex sm" data-hex value="${esc(r.color.toLowerCase())}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Farbcode Stufe ${i + 1}">
       <input type="color" data-f="color" value="${esc(r.color)}" aria-label="Farbe Stufe ${i + 1}">
     </div>`).join("");
 }
 $("#s-rates").addEventListener("input", ev => {
-  const t = ev.target, row = t.closest(".erate"); if (!row || !t.dataset.f) return;
+  const t = ev.target, row = t.closest(".erate"); if (!row) return;
   const rs = rates(cur()).map(r => ({ ...r }));
+  if (t.hasAttribute("data-hex")) {
+    const h = parseHex(t.value); t.classList.toggle("bad", !h && !!t.value.trim()); if (!h) return;
+    rs[+row.dataset.ri].color = h; row.querySelector('[data-f="color"]').value = h; row.querySelector(".rate-dot").style.background = h;
+    return patch({ rates: rs });
+  }
+  if (!t.dataset.f) return;
+  if (t.dataset.f === "color") { row.querySelector("[data-hex]").value = t.value; row.querySelector(".rate-dot").style.background = t.value; }
   rs[+row.dataset.ri][t.dataset.f] = t.value;
   patch({ rates: rs });
 });

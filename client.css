@@ -424,3 +424,5 @@ body.as-coach #view-stats, body.as-coach #view-setup, body.as-coach #view-tagebu
 .mascot-bubble b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ac); filter: brightness(.7); }
 @media (prefers-reduced-motion: reduce) { .mascot { animation: none !important; } }
 @media (max-width: 380px) { .mascot { width: 54px; height: 70px; } }
+.share-coach { margin: 10px 0 0; font-size: 13px; color: var(--ac); }
+.switch:disabled { cursor: default; }

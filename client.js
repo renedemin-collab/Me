@@ -393,7 +393,8 @@ $("#day-label").onclick = () => { cur = todayDate(); renderToday(); };
 // ---------- Tagebuch ----------
 function renderTagebuch() {
   const sees = shares("abschluss");
-  $("#tb-privacy").hidden = coach;
+  $("#tb-privacy").hidden = false;
+  if (coach) { $("#tb-privacy").innerHTML = sees ? "👁 Der Klient teilt sein Tagebuch mit dir" : "🔒 Der Klient teilt sein Tagebuch nicht – hier steht nur, was auf diesem Gerät liegt"; } else
   $("#tb-privacy").innerHTML = sees ? "👁 Dein Coach kann dein Tagebuch lesen · <u>ändern</u>" : "🔒 Nur für dich – dein Coach sieht dein Tagebuch nicht · <u>ändern</u>";
   $("#tagebuch").innerHTML = MeTag.tagebuch(data.days, { search: $("#tb-search").value });
   setScene(dayScore(dayEntry(iso(todayDate())), cats(), cfg().routines).g);
@@ -429,15 +430,17 @@ function prefsChanged() {
 }
 function renderShare() {
   const s = share();
-  $("#s-share").hidden = coach; // die Einstellung trifft nur der Klient selbst
+  // Coach sieht den Stand des Klienten, kann ihn aber nicht ändern (die Entscheidung trifft nur der Klient)
+  $("#share-coach").hidden = !coach;
   document.querySelectorAll("[data-share]").forEach(b => {
     const k = b.dataset.share;
     b.setAttribute("aria-checked", k === "all" ? s.all : (s.all && s[k] !== false));
-    if (k !== "all") b.disabled = !s.all;
+    b.disabled = coach || (k !== "all" && !s.all);
   });
   $("#share-subs").classList.toggle("off", !s.all);
 }
 document.querySelectorAll("[data-share]").forEach(b => b.addEventListener("click", () => {
+  if (coach) return;
   const k = b.dataset.share, s = share();
   s[k] = !(k === "all" ? s.all : s[k] !== false);
   data.share = s; data.sharePending = true; save();

@@ -43,7 +43,7 @@
 <div class="probe" id="probe"></div>
 
 <header class="top">
-  <h1 class="logo">me</h1>
+  <div class="brandrow"><h1 class="logo">me</h1><span class="by">by sysSport</span></div>
 </header>
 <div class="coach-bar" id="coach-bar" hidden>
   <a class="cb-back" id="coach-back" href="coach.html">← Coach</a>
@@ -106,6 +106,17 @@
       <h3>Mein Motto</h3>
       <p class="muted">Dein Motto-Ziel in deinen eigenen Worten. Es steht jeden Tag über deinen Bewertungen.</p>
       <textarea class="field big" id="m-text" rows="3" placeholder="z. B. Wie ein Löwe stehe ich ruhig und kraftvoll in meinem Leben."></textarea>
+    </div>
+
+    <div class="card" id="s-remind">
+      <h3>Erinnerungen</h3>
+      <div class="toggle-row"><span id="rm-status">Erinnerungen aufs Handy</span><button class="switch" id="rm-switch" role="switch" aria-checked="false" aria-label="Erinnerungen"><i></i></button></div>
+      <p class="muted" id="rm-hint">Bis zu 4 am Tag, zu deinen Zeiten. Ohne eigene Zeiten: 8, 12, 15 und 19 Uhr. Ist dein Tag abgeschlossen, kommt keine mehr.</p>
+      <div class="rm-times" id="rm-times">
+        <input type="time" class="field" data-rm step="300"><input type="time" class="field" data-rm step="300">
+        <input type="time" class="field" data-rm step="300"><input type="time" class="field" data-rm step="300">
+      </div>
+      <button class="btn ghost" id="rm-default">Standard: 8 · 12 · 15 · 19 Uhr</button>
     </div>
 
     <div class="card">

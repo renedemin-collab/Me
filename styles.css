@@ -372,3 +372,9 @@ a.btn { text-decoration: none; color: inherit; } a.btn.accent { color: var(--nav
 .btn:disabled { opacity: .45; cursor: default; }
 @media (max-width: 430px) { .tabs button { padding: 8px 10px; gap: 5px; font-size: 13px; } .tabs button svg { width: 20px; height: 20px; } }
 @media (max-width: 430px) { .tabs button:not(.on) span { display: none; } .tabs button { padding: 9px 13px; } }
+
+/* Logo: „me.“ mit rotem sysSport-Punkt, daneben klein „by sysSport“ in der sysSport-Schrift */
+@font-face { font-family: "Patua One"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/patua-one-latin-400-normal.woff2) format("woff2"); }
+.brandrow { display: flex; align-items: baseline; gap: 8px; }
+.logo::after { content: "."; color: #C4161C !important; }
+.by { font: 400 13px/1 "Patua One", Georgia, serif; color: rgba(244, 237, 228, .7); letter-spacing: .02em; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); white-space: nowrap; }

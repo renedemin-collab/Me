@@ -147,7 +147,7 @@ function renderVerlauf() {
   const mo = c.motto || {}, z = c.zrm || {}, t = x => (x || "").trim();
   const zparts = [
     c.motto_on && t(mo.text) ? `<p class="muted">Motto</p><p>„${esc(t(mo.text))}“</p>` : "",
-    z.bild && t(mo.bild) ? `<p class="muted">Ressourcenbild</p><p class="zrm-p">${esc(t(mo.bild))}</p>` : "",
+    z.bild && (t(mo.bild) || c.resbild) ? `<p class="muted">Ressourcenbild</p>${c.resbild ? `<img class="zrm-img" src="${c.resbild}" alt="">` : ""}${t(mo.bild) ? `<p class="zrm-p">${esc(t(mo.bild))}</p>` : ""}` : "",
     z.body && t(mo.body) ? `<p class="muted">Im Körper</p><p class="zrm-p">${esc(t(mo.body))}</p>` : "",
     z.plans && Object.values(mo.plans || {}).some(t) ? `<p class="muted">Wenn-Dann-Pläne</p>${(c.cats || []).filter(k => t((mo.plans || {})[k.id])).map(k => `<p class="zrm-p"><b>${esc(k.name)}:</b> ${esc(t(mo.plans[k.id]))}</p>`).join("")}` : "",
   ].filter(Boolean);
@@ -350,6 +350,7 @@ function renderZugang() {
   renderThemes();
   $("#c-motto-on").setAttribute("aria-checked", !!c.motto_on);
   document.querySelectorAll("[data-zrm]").forEach(b => b.setAttribute("aria-checked", !!(c.zrm || {})[b.dataset.zrm]));
+  renderResbild();
   $("#c-adhs").setAttribute("aria-checked", !!c.adhs);
   $("#c-active").setAttribute("aria-checked", !!c.active);
 }
@@ -396,6 +397,28 @@ $("#c-save-theme").onclick = async () => {
 };
 $("#c-adhs").onclick = () => { patch({ adhs: !cur().adhs }, true); renderZugang(); $("#ctab-termine").hidden = !cur().adhs; };
 document.querySelectorAll("[data-zrm]").forEach(b => { b.onclick = () => { const z = { ...(cur().zrm || {}) }; z[b.dataset.zrm] = !z[b.dataset.zrm]; patch({ zrm: z }, true); renderZugang(); }; });
+// ZRM-Ressourcenbild: hochladen (verkleinert auf max. 1000 px, JPEG) und beim Klienten zeigen
+async function shrinkImage(file, max = 1000, q = .82) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas"); cv.width = Math.round(bmp.width * s); cv.height = Math.round(bmp.height * s);
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  let url = cv.toDataURL("image/jpeg", q);
+  if (url.length > 650000) url = cv.toDataURL("image/jpeg", .6);
+  return url;
+}
+function renderResbild() {
+  const c = cur(), on = !!(c.zrm || {}).bild;
+  $("#c-resbild").hidden = !on;
+  $("#c-resbild-img").hidden = !c.resbild; if (c.resbild) $("#c-resbild-img").src = c.resbild;
+  $("#c-resbild-del").hidden = !c.resbild;
+}
+$("#c-resbild-file").addEventListener("change", async ev => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  try { const url = await shrinkImage(f); patch({ resbild: url }, true); renderResbild(); toast("Ressourcenbild gespeichert"); }
+  catch (e) { toast("Bild konnte nicht gelesen werden"); }
+});
+$("#c-resbild-del").onclick = () => { if (!confirm("Ressourcenbild entfernen?")) return; patch({ resbild: null }, true); renderResbild(); };
 $("#c-motto-on").onclick = () => { patch({ motto_on: !cur().motto_on }, true); renderZugang(); };
 $("#c-active").onclick = () => {
   if (cur().active && !confirm("Zugang sperren? Der Klient kann die App dann nicht mehr nutzen, bis du ihn wieder aktivierst.")) return;

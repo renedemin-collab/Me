@@ -79,3 +79,7 @@ select.field { appearance: auto; }
 .ecat-row { flex-wrap: wrap; }
 .ecat-row .name { flex: 1 1 calc(100% - 64px); }
 .ecat-row .field.hex.sm { margin-left: 62px; width: 110px; }
+.resbild-edit { display: grid; gap: 8px; margin: 0 0 8px; }
+.resbild-edit img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; }
+.resbild-btns { display: flex; gap: 8px; }
+.motto-show .zrm-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin: 4px 0 6px; }

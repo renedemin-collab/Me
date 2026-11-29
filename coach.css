@@ -92,3 +92,5 @@ select.field { appearance: auto; }
 /* Nie seitlich verschiebbar */
 html, body { overflow-x: hidden; }
 @supports (overflow: clip) { html, body { overflow-x: clip; } }
+.invite-lbl { margin-top: 14px; }
+.field.invite { font-size: 14px; line-height: 1.4; resize: vertical; margin: 6px 0 8px; }

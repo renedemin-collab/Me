@@ -378,3 +378,7 @@ a.btn { text-decoration: none; color: inherit; } a.btn.accent { color: var(--nav
 .brandrow { display: flex; align-items: baseline; gap: 8px; }
 .logo::after { content: "."; color: #C4161C !important; }
 .by { font: 400 13px/1 "Patua One", Georgia, serif; color: rgba(244, 237, 228, .7); letter-spacing: .02em; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); white-space: nowrap; }
+
+/* Nie seitlich verschiebbar */
+html, body { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }

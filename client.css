@@ -439,3 +439,11 @@ body.as-coach #view-stats, body.as-coach #view-setup, body.as-coach #view-tagebu
 body.as-coach .mascots[data-view="setup"] { top: calc(var(--safe-t) + 42px); }
 .mascots[data-view="setup"] .mascot-bubble { bottom: auto; top: calc(100% + 6px); border-radius: 14px 4px 14px 14px; }
 .mascot-bubble { cursor: pointer; }
+
+/* Nie seitlich verschiebbar: nichts darf über den Rand hinaus die Seite verbreitern (z. B. wippende Maskottchen) */
+html, body { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+html { touch-action: pan-y pinch-zoom; }
+.mascots { overflow: visible; max-width: calc(100vw - 12px); }
+.mascots[data-view="tagebuch"] { right: 0; }
+.mascots[data-view="tagebuch"] .mascot { translate: 14px 0; }

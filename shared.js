@@ -33,6 +33,7 @@ window.MeShared = (() => {
     { id: "feuer", name: "Feuer", bg: "#1a0a06", ac: "#ff7a3d" },
     { id: "rose", name: "Rose", bg: "#1a0a0e", ac: "#e8475f" },
     { id: "rosegold", name: "Roségold", bg: "#170d0f", ac: "#f0a080" },
+    { id: "oliv", name: "Oliv", bg: "#12140a", ac: "#9aab3c" },
   ];
 
   // Linien-Icons für Kategorien (24er Raster, Strich in currentColor) – wie in der eigenen me-Ansicht

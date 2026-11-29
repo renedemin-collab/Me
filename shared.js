@@ -32,6 +32,49 @@ window.MeShared = (() => {
     { id: "himmel", name: "Himmel", bg: "#0d1430", ac: "#7ec8ff" },
     { id: "feuer", name: "Feuer", bg: "#1a0a06", ac: "#ff7a3d" },
   ];
+
+  // Linien-Icons für Kategorien (24er Raster, Strich in currentColor) – wie in der eigenen me-Ansicht
+  const ICONS = {
+    schlafen: ["Schlafen", '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'],
+    essen: ["Essen", '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 1.5-3 4-3 7v3h3"/>'],
+    bewegen: ["Bewegen", '<circle cx="14" cy="4.5" r="1.8" fill="currentColor" stroke="none"/><path d="M8 21l3-6 3 2v4M10.5 12l1.5-4 3 2.5 3 .5M12 8l-4 1.5-1.5 3.5M11 15l1-3"/>'],
+    ruecken: ["Rücken", '<rect x="9" y="2.5" width="6" height="3.2" rx="1.2"/><rect x="8.5" y="7.3" width="7" height="3.2" rx="1.2"/><rect x="8.5" y="12.1" width="7" height="3.2" rx="1.2"/><rect x="9" y="16.9" width="6" height="3.2" rx="1.2"/>'],
+    arbeit: ["Arbeit", '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>'],
+    familie: ["Zuhause", '<path d="M3 11l9-7 9 7M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>'],
+    herz: ["Herz", '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z"/>'],
+    freunde: ["Menschen", '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.2 5 2.4 5 5.8"/>'],
+    lernen: ["Lernen", '<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5z"/><path d="M12 6v14"/>'],
+    apfel: ["Ernährung", '<path d="M12 8c-1.5-1-5-1.5-6.5 1.5S5 17 7.5 19.5 11 20.5 12 20c1 .5 2 1 4.5-.5S20 12.5 18.5 9.5 13.5 7 12 8z"/><path d="M12 8c0-2 .5-3.5 2-4.5"/>'],
+    wasser: ["Trinken", '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'],
+    sport: ["Training", '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'],
+    atmen: ["Atmen", '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>'],
+    meditation: ["Ruhe", '<circle cx="12" cy="5" r="2"/><path d="M12 8v5M7 11l5 2 5-2M4 19c2.5-2 5-2.5 8-2.5s5.5.5 8 2.5"/>'],
+    stimmung: ["Stimmung", '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0M9 9.5h.01M15 9.5h.01"/>'],
+    energie: ["Energie", '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'],
+    sonne: ["Sonne", '<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'],
+    natur: ["Natur", '<path d="M5 19C5 10 10 5 20 4c-.5 10-5.5 15-14 15z"/><path d="M5 19c3-4 6-7 10-9"/>'],
+    gedanken: ["Gedanken", '<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4.3 4.3 0 0 1-.5 8.5z"/>'],
+    ziel: ["Ziel", '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'],
+    zeit: ["Zeit", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],
+    geld: ["Geld", '<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1.2-1.7-2-3-2-1.7 0-3 1-3 2.5S10.3 12 12 12s3 1 3 2.5-1.3 2.5-3 2.5c-1.3 0-2.5-.8-3-2M12 5.5V7M12 17v1.5"/>'],
+    handy: ["Handy", '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'],
+    musik: ["Musik", '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'],
+    kreativ: ["Kreativ", '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>'],
+    gesundheit: ["Gesundheit", '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'],
+    schmerz: ["Schmerz", '<rect x="2.6" y="8" width="18.8" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10.5 10.5h.01M13.5 13.5h.01M13.5 10.5h.01M10.5 13.5h.01"/>'],
+    stern: ["Stern", '<path d="M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.3 6.6 19.3l1.3-6L3.3 9.2l6.1-.6z"/>'],
+  };
+  const iconSvg = (id, size = 22) => ICONS[id] ? `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id][1]}</svg>` : "";
+  // Kategorie ohne gewähltes Icon: passendes Icon anhand des Namens, sonst Stern
+  const GUESS = [[/schlaf|nacht|müde/i, "schlafen"], [/ess|mahlzeit|frühstück|mittag|abend/i, "essen"], [/ernähr|obst|gemüse/i, "apfel"],
+    [/beweg|lauf|spazier|schritt/i, "bewegen"], [/sport|training|kraft|gym/i, "sport"], [/rück|wirbel/i, "ruecken"], [/arbeit|job|büro|beruf/i, "arbeit"],
+    [/famil|zuhause|kind|haus/i, "familie"], [/freund|sozial|kontakt|team/i, "freunde"], [/partner|liebe|bezieh/i, "herz"], [/lern|schule|lesen|buch/i, "lernen"],
+    [/trink|wasser/i, "wasser"], [/atm/i, "atmen"], [/medit|ruhe|entspann|pause|achtsam/i, "meditation"], [/stimmung|gefühl|laune/i, "stimmung"],
+    [/energie|kraft/i, "energie"], [/natur|draußen|wald/i, "natur"], [/gedank|kopf|grübel/i, "gedanken"], [/ziel/i, "ziel"], [/zeit/i, "zeit"],
+    [/geld|finanz/i, "geld"], [/handy|bildschirm|medien/i, "handy"], [/musik/i, "musik"], [/kreativ|malen|schreib/i, "kreativ"],
+    [/gesund/i, "gesundheit"], [/schmerz|verletz/i, "schmerz"], [/sonne|licht/i, "sonne"]];
+  const guessIcon = name => (GUESS.find(([re]) => re.test(name || "")) || [0, "stern"])[1];
+  const catIcon = (c, size) => iconSvg(ICONS[c.icon] ? c.icon : guessIcon(c.name), size);
   const CAT_COLORS = ["#7e8fd8", "#e0705a", "#5fb0c9", "#7cc46a", "#e3a54a", "#c77dd6", "#e6c34a"];
   // Motive. fx/fy = Bildpunkt, der auf dem Schirm bei ty (Anteil der Höhe) sitzen soll.
   // zoom = Bildbreite im Verhältnis zur Bildschirmbreite, cover = Bild muss die Höhe ganz füllen.
@@ -39,11 +82,11 @@ window.MeShared = (() => {
     { id: "loewe", name: "Löwe", theme: "savanne",
       sad: { src: "loewe-traurig.jpg", w: 1054, h: 1492, fx: .42, fy: .7, zoom: 1.15, cover: 0, ty: .34 },
       strong: { src: "loewe-stark.jpg", w: 853, h: 1844, fx: .6, fy: .27, zoom: 1, cover: 1, ty: .26 },
-      glow: { x: .72, y: .16 } },
+      glow: { x: .5, y: .27 }, mane: "loewe-maehne.png" },
     { id: "leuchtturm", name: "Leuchtturm", theme: "ozean",
       sad: { src: "leuchtturm.jpg", w: 852, h: 1846, fx: .507, fy: .295, zoom: 1, cover: 1, ty: .295 },
       strong: { src: "leuchtturm-klar.jpg", w: 852, h: 1846, fx: .507, fy: .295, zoom: 1, cover: 1, ty: .295 },
-      glow: { x: .507, y: .295 } },
+      glow: { x: .507, y: .295 }, beam: true },
   ];
   const sceneById = id => SCENES.find(s => s.id === id) || SCENES[0];
   const themeFor = sceneId => { const t = THEMES.find(x => x.id === sceneById(sceneId).theme) || THEMES[0]; return { bg: t.bg, ac: t.ac }; };
@@ -134,9 +177,9 @@ window.MeShared = (() => {
 
     const per = cats.map(c => ({ c, s: catStats(days, c), p: catStats(prev, c) }));
     const rated = per.filter(x => x.s.avg != null).sort((x, y) => y.s.avg - x.s.avg);
-    const word = v => { const r = rates[rateIdx(v)]; return `${esc(r.emoji)} ${esc(r.label)}`; };
+    const word = v => esc(rates[rateIdx(v)].label);
     const insight = rated.length >= 2 && rated[0].s.avg - rated[rated.length - 1].s.avg >= .5
-      ? `<div class="card"><h3>Auf einen Blick</h3><p class="muted" style="margin:0">Am stärksten: <b style="color:var(--ac)">${esc(rated[0].c.emoji + " " + rated[0].c.name)}</b> · Braucht Kraft: <b style="color:var(--fg)">${esc(rated[rated.length - 1].c.emoji + " " + rated[rated.length - 1].c.name)}</b></p></div>` : "";
+      ? `<div class="card"><h3>Auf einen Blick</h3><p class="muted" style="margin:0">Am stärksten: <b style="color:var(--ac)">${esc(rated[0].c.name)}</b> · Braucht Kraft: <b style="color:var(--fg)">${esc(rated[rated.length - 1].c.name)}</b></p></div>` : "";
     const subSummary = c => {
       const rows = (c.subs || []).map(sb => {
         const xs = days.map(x => (daysObj[iso(x)] || {})[c.id]).filter(v => v && typeof v === "object" && typeof v[sb.id] === "number").map(v => v[sb.id]);
@@ -158,7 +201,7 @@ window.MeShared = (() => {
         const tot = cs.vals.length;
         return `<div class="card">
           <div class="rubric-row">
-            <div class="cat-head" style="margin:0"><div class="cat-ico" style="--cc:${esc(c.color)}">${esc(c.emoji || "⭐")}</div>
+            <div class="cat-head" style="margin:0"><div class="cat-ico ${cs.avg != null && cs.avg >= 2 ? "done" : ""}" style="--cc:${esc(c.color)}">${catIcon(c)}</div>
             <div><h3 style="margin:0">${esc(c.name)}</h3><div class="cat-sub">${tot} ${tot === 1 ? "Eintrag" : "Einträge"}${cs.avg != null && p.avg != null ? " · " + (cs.avg - p.avg > .25 ? '<span class="trend-up">besser</span>' : cs.avg - p.avg < -.25 ? "schwächer" : "stabil") : ""}</div></div></div>
             <div class="avg" style="color:${cs.avg == null ? "var(--fg3)" : rates[rateIdx(cs.avg)].color}">${cs.avg == null ? "–" : word(cs.avg)}</div>
           </div>
@@ -171,6 +214,6 @@ window.MeShared = (() => {
   }
 
   return { pad, iso, addDays, todayDate, WD, MO, esc, uid, clamp, smooth, dayLabel,
-    DEFAULT_RATES, THEMES, CAT_COLORS, SCENES, sceneById, themeFor, hex2rgb, mix, lum, onColor, isHex, applyTheme,
+    ICONS, iconSvg, catIcon, guessIcon, DEFAULT_RATES, THEMES, CAT_COLORS, SCENES, sceneById, themeFor, hex2rgb, mix, lum, onColor, isHex, applyTheme,
     catVal, dayScore, rateIdx, daysBack, stats };
 })();

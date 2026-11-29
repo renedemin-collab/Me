@@ -345,6 +345,7 @@ function renderZugang() {
   $("#c-link").value = linkFor(c);
   $("#c-minor").setAttribute("aria-checked", !!c.minor);
   $("#c-consent").textContent = consentText(c);
+  $("#c-invite").value = shareText(c) + " " + linkFor(c);
   $("#c-name").value = c.name; $("#c-note").value = c.note || "";
   $("#c-scene").innerHTML = SCENES.map(s => `<option value="${s.id}" ${c.scene === s.id ? "selected" : ""}>${s.name}</option>`).join("");
   renderThemes();
@@ -502,6 +503,11 @@ function shareText(c) {
     ? `Hallo! Hier ist der persönliche Zugang zur App „me“ für ${first}. Bitte den Link auf ${first}s Handy öffnen – beim ersten Öffnen bestätigt ein Elternteil kurz die Einwilligung zum Datenschutz. Danach „Zum Startbildschirm hinzufügen“.\n\nDatenschutzhinweise: ${ds}\n\nZugang:`
     : `Hi ${first}! Hier ist dein persönlicher Zugang zu „me“. Einmal öffnen, kurz die Einwilligung zum Datenschutz bestätigen und zum Startbildschirm hinzufügen.\n\nDatenschutzhinweise: ${ds}\n\nDein Zugang:`;
 }
+$("#btn-copy-invite").onclick = async () => {
+  const t = $("#c-invite"), text = t.value;
+  try { await navigator.clipboard.writeText(text); toast("Text kopiert – jetzt in WhatsApp einfügen"); }
+  catch (e) { t.focus(); t.select(); try { document.execCommand("copy"); toast("Text kopiert"); } catch (x) { toast("Text markiert – jetzt kopieren"); } }
+};
 $("#btn-share").onclick = async () => {
   const c = cur(), url = linkFor(c);
   if (navigator.share) { try { await navigator.share({ title: "me", text: shareText(c), url }); } catch (e) {} }

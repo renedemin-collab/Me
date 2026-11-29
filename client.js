@@ -116,6 +116,7 @@ function resolveScene() {
   if (scene.mid && $("#img-mid").getAttribute("src") !== scene.mid.src) $("#img-mid").src = scene.mid.src;
   if ($("#img-strong").getAttribute("src") !== scene.strong.src) $("#img-strong").src = scene.strong.src;
   ["#img-mane", "#img-mane2"].forEach(sel => { const el = $(sel); el.hidden = !scene.mane; if (scene.mane && el.getAttribute("src") !== scene.mane) el.src = scene.mane; });
+  { const t = $("#img-tint"); t.hidden = !scene.tint; if (scene.tint && t.getAttribute("src") !== scene.tint) t.src = scene.tint; }
   $("#rays").hidden = !scene.mane; $("#beams").hidden = !scene.beam;
   $("#scene").classList.toggle("has-mane", !!scene.mane);
   layoutScene();
@@ -148,13 +149,14 @@ function layoutScene() {
 addEventListener("resize", layoutScene);
 function setScene(g) {
   const r = document.documentElement.style, sc = $("#scene");
-  if (g == null) { r.setProperty("--mix", 1); r.setProperty("--bright", .4); r.setProperty("--glowop", 0); r.setProperty("--mane", 0); sc.classList.remove("rainy", "sparkle"); return; }
+  if (g == null) { r.setProperty("--mix", 1); r.setProperty("--bright", .4); r.setProperty("--glowop", 0); r.setProperty("--mane", 0); r.setProperty("--tint", 0); sc.classList.remove("rainy", "sparkle"); return; }
   // Mit Zwischenbild (Löwe): traurig → mittel (ab ~25 %) → stark (ab ~60 %); sonst direkt überblenden
   if (scene && scene.mid) { r.setProperty("--mid", smooth(.22, .4, g).toFixed(3)); r.setProperty("--mix", smooth(.58, .76, g).toFixed(3)); }
   else { r.setProperty("--mid", 0); r.setProperty("--mix", smooth(.38, .62, g).toFixed(3)); }
   // von ganz dunkel (0 %) bis hell (100 %); die Mähne beginnt ab 45 % golden zu leuchten
-  r.setProperty("--bright", (.22 + .78 * g).toFixed(3));
+  r.setProperty("--bright", ((.22 + .78 * g) * ((scene && scene.light) || 1)).toFixed(3)); // helle Motive etwas gedämpft, damit die Schrift lesbar bleibt
   r.setProperty("--mane", smooth(.45, 1, g).toFixed(3));
+  r.setProperty("--tint", smooth(.5, .95, g).toFixed(3)); // Farbe kommt mit der Kraft (Rose rot, Kleid roségold, König golden)
   r.setProperty("--glowop", (Math.max(0, (g - .55) / .45) ** 1.4).toFixed(3));
   sc.classList.toggle("rainy", g < .2);
   sc.classList.toggle("sparkle", g >= .85);

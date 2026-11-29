@@ -1,5 +1,5 @@
 // me – Offline-Cache für die App-Dateien.
-const CACHE = "me-v15";
+const CACHE = "me-v16";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "leuchtturm.jpg", "leuchtturm-ohne-raben.jpg", "leuchtturm-klar.jpg", "rabe-1.png", "rabe-2.png", "manifest.webmanifest",
   "client.html", "client.css", "client.js", "shared.js", "sorgenfresser.js", "loewe-traurig.jpg", "loewe-stark.jpg", "loewe-mitte.jpg", "loewe-maehne.png",
   "icons/icon-192.png", "icons/apple-touch-icon.png"];

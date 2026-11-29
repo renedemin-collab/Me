@@ -139,7 +139,17 @@ window.MeShared = (() => {
     const xs = ids.map(id => v[id]).filter(x => typeof x === "number");
     return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
   }
-  // Tageswert = Durchschnitt der bewerteten Kategorien (0..1); unbewertete ziehen nicht runter
+  // Für den Tageswert: Unbewertetes zählt als Mitte (50 %), auch einzelne Unterkategorien.
+  const NEUTRAL = 1.5;
+  function catScore(e, c) {
+    const v = e && e[c.id];
+    if (typeof v === "number") return v;
+    const obj = v && typeof v === "object" ? v : {};
+    if (c.subs && c.subs.length) return c.subs.reduce((a, s) => a + (typeof obj[s.id] === "number" ? obj[s.id] : NEUTRAL), 0) / c.subs.length;
+    const xs = Object.values(obj).filter(x => typeof x === "number");
+    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NEUTRAL;
+  }
+  // Tageswert = Durchschnitt aller Kategorien (unbewertet = 50 %) + Bonus; null nur, wenn am Tag gar nichts eingetragen ist
   // Zusatz zum Tageswert: Tagesabschluss erledigt +10 %, Routinen zusammen +10 % (anteilig je erledigter Routine)
   function dayBonus(e, routines) {
     const list = (routines || []).filter(r => r && r.id && (r.name || "").trim());
@@ -149,9 +159,10 @@ window.MeShared = (() => {
   }
   function dayScore(e, cats, routines) {
     let s = 0, n = 0;
-    for (const c of cats) { const v = catVal(e, c); if (v != null) { s += v; n++; } }
+    for (const c of cats) { s += catScore(e, c); if (catVal(e, c) != null) n++; }
     const b = dayBonus(e, routines);
-    return { n, done: b.done, rd: b.rd, rn: b.rn, bonus: b.bonus, g: n ? Math.min(1, s / n / 3 + b.bonus) : null };
+    const base = cats.length ? s / cats.length / 3 : .5;
+    return { n, done: b.done, rd: b.rd, rn: b.rn, bonus: b.bonus, g: n || b.bonus ? Math.min(1, base + b.bonus) : null };
   }
   const rateIdx = v => clamp(Math.round(v), 0, 3);
   function daysBack(n, offset = 0) {
@@ -238,5 +249,5 @@ window.MeShared = (() => {
 
   return { pad, iso, addDays, todayDate, WD, MO, esc, uid, clamp, smooth, dayLabel,
     ICONS, iconSvg, catIcon, guessIcon, DEFAULT_RATES, THEMES, CAT_COLORS, SCENES, sceneById, themeFor, hex2rgb, mix, lum, onColor, isHex, applyTheme,
-    catVal, dayScore, dayBonus, rateIdx, daysBack, stats };
+    catVal, catScore, dayScore, dayBonus, rateIdx, daysBack, stats };
 })();

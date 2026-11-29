@@ -44,3 +44,4 @@ select.field { appearance: auto; }
 .ab-show span { color: var(--fg3); }
 .ab-show .sorg span { color: #e88; }
 @media (max-width: 420px) { .ab-show { margin-left: 0; } }
+.open-as { margin-bottom: 12px; }

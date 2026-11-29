@@ -9,12 +9,17 @@ const TOKEN_KEY = "me.client.token", DATA_KEY = "me.client.data";
 const $ = s => document.querySelector(s);
 
 // ---------- Zugang ----------
-// Link: client.html#k=TOKEN (Vorschau für den Coach: #k=TOKEN&preview=1, nichts wird gespeichert)
+// Link: client.html#k=TOKEN
+// Coach-Ansicht: #coach=1&k=TOKEN – Einträge werden beim Klienten gespeichert, das Gerät des Coachs bleibt aber in seiner eigenen me-Ansicht.
 const hash = new URLSearchParams(location.hash.slice(1));
-const preview = hash.get("preview") === "1";
+const coach = hash.get("coach") === "1" || hash.get("preview") === "1";
+const clientId = hash.get("c") || "";
+// Coach: Daten nur für diese Sitzung (Tab) merken
+const store = coach ? sessionStorage : localStorage;
+if (coach && hash.get("k")) sessionStorage.setItem(TOKEN_KEY, hash.get("k"));
 let token = hash.get("k");
-if (token && !preview) { localStorage.setItem(TOKEN_KEY, token); }
-if (!token) token = localStorage.getItem(TOKEN_KEY);
+if (token && !coach) { localStorage.setItem(TOKEN_KEY, token); }
+if (!token) token = store.getItem(TOKEN_KEY);
 if (location.hash) history.replaceState(null, "", location.pathname);
 
 async function rpc(fn, body) {
@@ -26,14 +31,12 @@ async function rpc(fn, body) {
 // ---------- Speicher ----------
 // data = { cfg: {name, cats, rates, scene, theme, motto_on, motto}, days: {iso: entry}, pending: {iso: true}, prefsPending }
 function load() {
-  if (preview) return null;
-  try { const d = JSON.parse(localStorage.getItem(DATA_KEY)); if (d && d.token === token) return d; } catch (e) {}
+  try { const d = JSON.parse(store.getItem(DATA_KEY)); if (d && d.token === token) return d; } catch (e) {}
   return null;
 }
 let data = load() || { token, cfg: null, days: {}, pending: {}, prefsPending: false };
 function save() {
-  if (preview) return;
-  try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) { toast("Speichern fehlgeschlagen"); }
+  try { store.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) { toast("Speichern fehlgeschlagen"); }
 }
 const cfg = () => data.cfg || { name: "", cats: [], rates: null, scene: "loewe", theme: null, motto_on: false, motto: null };
 const cats = () => (cfg().cats || []).filter(c => c && c.id);
@@ -57,7 +60,6 @@ async function pull() {
   return true;
 }
 async function push() {
-  if (preview) return;
   for (const k of Object.keys(data.pending)) {
     const ok = await rpc("me_client_day", { p_token: token, p_day: k, p_data: data.days[k] || {} });
     if (ok === false) throw new Error("revoked");
@@ -69,8 +71,11 @@ async function push() {
     data.prefsPending = false; save();
   }
 }
+let syncAgain = false, syncFailed = false;
 async function sync(first) {
-  if (syncing || !token) return; syncing = true;
+  if (!token) return;
+  if (syncing) { syncAgain = true; return; } // läuft gerade: danach gleich noch einmal
+  syncing = true; syncAgain = false; syncFailed = false;
   try {
     await push();
     const ok = await pull();
@@ -82,11 +87,22 @@ async function sync(first) {
   } catch (e) {
     if (String(e.message) === "revoked") { revoked(); return; }
     setSync(Object.keys(data.pending).length ? "Offline – wird übertragen, sobald Internet da ist" : "");
+    syncFailed = true;
     if (first) render();
-  } finally { syncing = false; }
+  } finally {
+    syncing = false;
+    if (syncAgain || (!syncFailed && Object.keys(data.pending).length)) setTimeout(() => sync(), 300);
+  }
+}
+// Alles übertragen (z. B. bevor der Coach zurückwechselt)
+async function flushAll() {
+  for (let i = 0; i < 20 && (syncing || Object.keys(data.pending).length || data.prefsPending); i++) {
+    if (!syncing) await sync(); else await new Promise(r => setTimeout(r, 250));
+    if (syncFailed) break;
+  }
 }
 function revoked() {
-  localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(DATA_KEY);
+  store.removeItem(TOKEN_KEY); store.removeItem(DATA_KEY);
   token = null; show("nokey");
   $(".empty").innerHTML = "<b>Dieser Zugang ist nicht mehr aktiv.</b><br>Bitte frag deinen Coach nach einem neuen Link.";
 }
@@ -209,7 +225,9 @@ function setAb(k, ab) {
   if (empty) delete e.abschluss; else e.abschluss = ab;
   setDay(k, e);
 }
+let abForce = false; // Coach: Tagesabschluss auch vor 19 Uhr zeigen
 function abVisible(k) {
+  if (abForce && k <= iso(todayDate())) return true;
   const today = iso(todayDate());
   if (k === today) return new Date().getHours() >= ABSCHLUSS_HOUR || !!dayEntry(k).abschluss;
   return k < today && !!dayEntry(k).abschluss;
@@ -327,7 +345,7 @@ $("#m-text").addEventListener("input", ev => { data.cfg.motto = { ...(data.cfg.m
 $("#btn-logout").onclick = () => {
   if (Object.keys(data.pending).length && !confirm("Es sind noch nicht alle Bewertungen übertragen. Trotzdem abmelden?")) return;
   if (!confirm("Von diesem Gerät abmelden? Um wieder hineinzukommen, brauchst du deinen persönlichen Link.")) return;
-  localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(DATA_KEY);
+  store.removeItem(TOKEN_KEY); store.removeItem(DATA_KEY);
   location.replace("./");
 };
 
@@ -358,11 +376,32 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && to
 addEventListener("online", () => sync());
 
 // ---------- Start ----------
-if (preview) $("#preview-bar").hidden = false;
+if (coach) {
+  const bar = $("#coach-bar"); bar.hidden = false;
+  $("#coach-back").href = "coach.html" + (clientId ? "#c=" + encodeURIComponent(clientId) : "");
+  $("#coach-back").addEventListener("click", async ev => {
+    ev.preventDefault(); const href = ev.currentTarget.href;
+    clearTimeout(pushT); $("#coach-back").textContent = "Speichert …";
+    await flushAll();
+    if (Object.keys(data.pending).length && !confirm("Nicht alles konnte übertragen werden (Internet?). Trotzdem zurück?")) { $("#coach-back").textContent = "← Coach"; return; }
+    location.href = href;
+  });
+  $("#btn-logout").hidden = true;
+  document.body.classList.add("as-coach");
+}
 if (!token) { applyTheme(); resolveScene(); setScene(null); show("nokey"); }
 else {
   if (data.cfg) render(); else { applyTheme(); resolveScene(); setScene(null); }
   sync(true);
 }
 setInterval(() => { if (!document.hidden && curView === "today" && token && $("#day-label").textContent === "Heute" && iso(cur) !== iso(todayDate())) { cur = todayDate(); renderToday(); } }, 60000);
-if ("serviceWorker" in navigator && !preview) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && !coach) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// Coach: Tagesabschluss vor 19 Uhr testen
+$("#coach-ab").onclick = () => {
+  abForce = !abForce;
+  $("#coach-ab").textContent = abForce ? "Abschluss ausblenden" : "Abschluss testen";
+  $("#coach-ab").classList.toggle("on", abForce);
+  if (curView !== "today") { curView = "today"; show("today"); } else renderToday();
+  if (abForce) setTimeout(() => { const el = $(".abschluss"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50);
+};

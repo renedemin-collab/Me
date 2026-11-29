@@ -1,7 +1,7 @@
 "use strict";
 // me – Coach-Bereich: Klienten anlegen, Kategorien pflegen, Verlauf ansehen.
 // Anmeldung mit dem sysSport-Zugang (Supabase Auth); Zugriff nur für Admins (RLS).
-const { iso, addDays, todayDate, esc, uid, dayLabel, DEFAULT_RATES, CAT_COLORS, SCENES, THEMES, isHex, sceneById, themeFor, applyTheme,
+const { ICONS, catIcon, guessIcon, iso, addDays, todayDate, esc, uid, dayLabel, DEFAULT_RATES, CAT_COLORS, SCENES, THEMES, isHex, sceneById, themeFor, applyTheme,
   catVal, dayScore, rateIdx, stats } = MeShared;
 
 const BASE = "https://iictpaiwrrnpbyxvbiyl.supabase.co";
@@ -97,7 +97,7 @@ $("#add-form").addEventListener("submit", async ev => {
   const name = $("#add-name").value.trim(); if (!name) return;
   try {
     const [c] = await api("me_clients", { method: "POST", prefer: "return=representation", body: JSON.stringify({
-      name, cats: [{ id: uid(), name: "Schlafen", emoji: "😴", color: CAT_COLORS[0], subs: [] }], scene: "loewe" }) });
+      name, cats: [{ id: uid(), name: "Schlafen", icon: "schlafen", color: CAT_COLORS[0], subs: [] }], scene: "loewe" }) });
     clients.push(c); clients.sort((a, b) => a.name.localeCompare(b.name));
     $("#add-name").value = "";
     openClient(c.id, "kategorien");
@@ -138,8 +138,8 @@ function renderVerlauf() {
     const parts = cs.map(k => {
       const v = catVal(e, k); if (v == null) return "";
       const subs = (k.subs || []).filter(s => e[k.id] && typeof e[k.id] === "object" && typeof e[k.id][s.id] === "number")
-        .map(s => `${esc(s.name)} ${esc(rs[e[k.id][s.id]].emoji)}`);
-      return `<span title="${esc(k.name)}">${esc(k.emoji || "⭐")} ${esc(rs[rateIdx(v)].emoji)}${subs.length ? ` <small>(${subs.join(", ")})</small>` : ""}</span>`;
+        .map(s => `${esc(s.name)} <i class="dot" style="background:${rs[e[k.id][s.id]].color}"></i>`);
+      return `<span title="${esc(k.name)}"><span class="mini-ico">${catIcon(k, 15)}</span><i class="dot" style="background:${rs[rateIdx(v)].color}" title="${esc(rs[rateIdx(v)].label)}"></i>${subs.length ? ` <small>(${subs.join(", ")})</small>` : ""}</span>`;
     }).join("");
     const ab = e.abschluss;
     const abHtml = ab ? `<div class="ab-show">${ab.done ? "<b>🌙 Abgeschlossen (+10 %)</b>" : "<b>🌙 Abschluss angefangen</b>"}
@@ -175,14 +175,16 @@ async function flush() {
 addEventListener("pagehide", flush);
 
 // Kategorien-Editor
+let pickerAt = -1;
 const ccats = () => cur().cats || (cur().cats = []);
 function renderCatEditor() {
   $("#s-cats").innerHTML = ccats().map((c, i) => `<div class="ecat" data-ci="${i}">
       <div class="ecat-row">
-        <input class="field emoji" data-f="emoji" value="${esc(c.emoji)}" maxlength="8" aria-label="Symbol">
+        <button class="ico-btn ${pickerAt === i ? "on" : ""}" data-act="icon" style="--cc:${esc(c.color || "#e3a54a")}" aria-label="Icon wählen">${catIcon(c)}</button>
         <input class="field name" data-f="name" value="${esc(c.name)}" maxlength="40" placeholder="Name der Kategorie">
         <input type="color" data-f="color" value="${esc(c.color || "#e3a54a")}" aria-label="Farbe">
       </div>
+      ${pickerAt === i ? `<div class="ico-grid">${Object.entries(ICONS).map(([id, [label]]) => `<button class="ico-opt ${(c.icon || guessIcon(c.name)) === id ? "on" : ""}" data-act="pick" data-icon="${id}" title="${label}" aria-label="${label}">${catIcon({ icon: id })}<span>${label}</span></button>`).join("")}</div>` : ""}
       ${(c.subs || []).length ? `<div class="esubs">${c.subs.map((s, j) => `<div class="esub"><input class="field" data-sub="${j}" value="${esc(s.name)}" maxlength="40" placeholder="Unterkategorie"><button class="x" data-act="sub-del" data-sj="${j}" aria-label="Unterkategorie löschen">×</button></div>`).join("")}</div>` : ""}
       <div class="ecat-actions">
         <button class="btn small grow" data-act="sub-add">+ Unterkategorie</button>
@@ -203,6 +205,9 @@ $("#s-cats").addEventListener("input", ev => {
 $("#s-cats").addEventListener("click", ev => {
   const b = ev.target.closest("[data-act]"); if (!b) return;
   const i = +b.closest(".ecat").dataset.ci, list = ccats(), c = list[i], act = b.dataset.act;
+  if (act === "icon") { pickerAt = pickerAt === i ? -1 : i; renderCatEditor(); return; }
+  if (act === "pick") { c.icon = b.dataset.icon; delete c.emoji; pickerAt = -1; saveCats(true); renderCatEditor(); return; }
+  pickerAt = -1;
   if (act === "sub-add") {
     (c.subs = c.subs || []).push({ id: uid(), name: "" });
     saveCats(); renderCatEditor();
@@ -222,7 +227,7 @@ $("#s-cats").addEventListener("click", ev => {
   saveCats(true); renderCatEditor();
 });
 $("#cat-add").onclick = () => {
-  ccats().push({ id: uid(), name: "", emoji: "⭐", color: CAT_COLORS[ccats().length % CAT_COLORS.length], subs: [] });
+  ccats().push({ id: uid(), name: "", color: CAT_COLORS[ccats().length % CAT_COLORS.length], subs: [] });
   saveCats(); renderCatEditor();
   const ins = document.querySelectorAll("#s-cats .name"); ins[ins.length - 1].focus();
 };
@@ -230,7 +235,7 @@ $("#cat-add").onclick = () => {
 // Bewertungsstufen
 function renderRateEditor() {
   $("#s-rates").innerHTML = rates(cur()).map((r, i) => `<div class="erate" data-ri="${i}">
-      <input class="field emoji" data-f="emoji" value="${esc(r.emoji)}" maxlength="8" aria-label="Symbol Stufe ${i + 1}">
+      <span class="rate-dot" style="background:${esc(r.color)}"></span>
       <input class="field" data-f="label" value="${esc(r.label)}" maxlength="14" aria-label="Wort Stufe ${i + 1}">
       <input type="color" data-f="color" value="${esc(r.color)}" aria-label="Farbe Stufe ${i + 1}">
     </div>`).join("");

@@ -1,6 +1,6 @@
 "use strict";
 // me – Klienten-Ansicht. Kategorien kommen vom Coach (Server), Bewertungen werden lokal und auf dem Server gespeichert.
-const { iso, addDays, todayDate, esc, clamp, smooth, dayLabel, DEFAULT_RATES, sceneById, themeFor,
+const { catIcon, iso, addDays, todayDate, esc, clamp, smooth, dayLabel, DEFAULT_RATES, sceneById, themeFor,
   isHex, onColor, applyTheme: applyColors, catVal, dayScore, rateIdx, stats } = MeShared;
 
 const SB = "https://iictpaiwrrnpbyxvbiyl.supabase.co/rest/v1/rpc/";
@@ -20,7 +20,7 @@ if (coach && hash.get("k")) sessionStorage.setItem(TOKEN_KEY, hash.get("k"));
 let token = hash.get("k");
 if (token && !coach) { localStorage.setItem(TOKEN_KEY, token); }
 if (!token) token = store.getItem(TOKEN_KEY);
-if (location.hash) history.replaceState(null, "", location.pathname);
+if (location.hash && !coach) history.replaceState(null, "", location.pathname); // Coach: Adresse behalten, damit Neuladen klappt
 
 async function rpc(fn, body) {
   const r = await fetch(SB + fn, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -113,6 +113,9 @@ function resolveScene() {
   scene = sceneById(cfg().scene);
   if ($("#img-sad").getAttribute("src") !== scene.sad.src) $("#img-sad").src = scene.sad.src;
   if ($("#img-strong").getAttribute("src") !== scene.strong.src) $("#img-strong").src = scene.strong.src;
+  ["#img-mane", "#img-mane2"].forEach(sel => { const el = $(sel); el.hidden = !scene.mane; if (scene.mane && el.getAttribute("src") !== scene.mane) el.src = scene.mane; });
+  $("#rays").hidden = !scene.mane; $("#beams").hidden = !scene.beam;
+  $("#scene").classList.toggle("has-mane", !!scene.mane);
   layoutScene();
 }
 function placeLayer(el, m, W, H) {
@@ -133,14 +136,20 @@ function layoutScene() {
   const W = innerWidth, H = Math.max(innerHeight, $("#probe").offsetHeight || 0);
   placeLayer($(".layer.sad"), scene.sad, W, H);
   const p = placeLayer($(".layer.strong"), scene.strong, W, H);
-  Object.assign($("#glow").style, { left: p.x + scene.glow.x * p.iw + "px", top: p.y + scene.glow.y * p.ih + "px" });
+  const gx = p.x + scene.glow.x * p.iw, gy = p.y + scene.glow.y * p.ih;
+  Object.assign($("#glow").style, { left: gx + "px", top: gy + "px" });
+  Object.assign($("#rays").style, { left: gx + "px", top: gy + "px" });
+  Object.assign($("#beams").style, { top: gy + "px" });
+  $("#beams").style.setProperty("--gx", (gx / W * 100).toFixed(2) + "%");
 }
 addEventListener("resize", layoutScene);
 function setScene(g) {
   const r = document.documentElement.style, sc = $("#scene");
-  if (g == null) { r.setProperty("--mix", 1); r.setProperty("--bright", .5); r.setProperty("--glowop", 0); sc.classList.remove("rainy", "sparkle"); return; }
+  if (g == null) { r.setProperty("--mix", 1); r.setProperty("--bright", .4); r.setProperty("--glowop", 0); r.setProperty("--mane", 0); sc.classList.remove("rainy", "sparkle"); return; }
   r.setProperty("--mix", smooth(.38, .62, g).toFixed(3));
-  r.setProperty("--bright", (.55 + .5 * g).toFixed(3));
+  // von ganz dunkel (0 %) bis hell (100 %); die Mähne beginnt ab 45 % golden zu leuchten
+  r.setProperty("--bright", (.22 + .78 * g).toFixed(3));
+  r.setProperty("--mane", smooth(.45, 1, g).toFixed(3));
   r.setProperty("--glowop", (Math.max(0, (g - .55) / .45) ** 1.4).toFixed(3));
   sc.classList.toggle("rainy", g < .2);
   sc.classList.toggle("sparkle", g >= .85);
@@ -159,7 +168,7 @@ function mood(g) {
 }
 function rateButtons(c, sub, val, small) {
   return `<div class="rates ${small ? "small" : ""}" role="radiogroup" aria-label="${esc(sub ? sub.name : c.name)}">
-    ${rates().map((r, i) => `<button class="rate ${val === i ? "on" : ""} ${i === 3 ? "best" : ""}" style="--c:${esc(r.color)};--on-c:${onColor(r.color)}" data-c="${esc(c.id)}" ${sub ? `data-s="${esc(sub.id)}"` : ""} data-v="${i}" role="radio" aria-checked="${val === i}"><span class="emo">${esc(r.emoji)}</span>${esc(r.label)}</button>`).join("")}
+    ${rates().map((r, i) => `<button class="rate ${val === i ? "on" : ""} ${i === 3 ? "best" : ""}" style="--c:${esc(r.color)};--on-c:${onColor(r.color)}" data-c="${esc(c.id)}" ${sub ? `data-s="${esc(sub.id)}"` : ""} data-v="${i}" role="radio" aria-checked="${val === i}"><span class="bulb"></span>${esc(r.label)}</button>`).join("")}
   </div>`;
 }
 function renderMotto() {
@@ -180,8 +189,8 @@ function renderToday() {
     const v = catVal(e, c), subs = c.subs || [];
     const r = v == null ? null : rates()[rateIdx(v)];
     const head = `<div class="cat-head">
-        <div class="cat-ico" style="--cc:${esc(c.color)}">${esc(c.emoji || "⭐")}</div>
-        <div><h2 class="cat-title">${esc(c.name)}</h2><div class="cat-sub">${r == null ? (subs.length ? subs.map(s => esc(s.name)).join(" · ") : "Wie war es heute?") : (subs.length ? "Ø " : "") + esc(r.emoji + " " + r.label)}</div></div>
+        <div class="cat-ico ${v != null ? "done" : ""}" style="--cc:${esc(c.color)}">${catIcon(c)}</div>
+        <div><h2 class="cat-title">${esc(c.name)}</h2><div class="cat-sub">${r == null ? (subs.length ? subs.map(s => esc(s.name)).join(" · ") : "Wie war es heute?") : (subs.length ? "Ø " : "") + esc(r.label)}</div></div>
       </div>`;
     if (subs.length) {
       const sv = (e[c.id] && typeof e[c.id] === "object") ? e[c.id] : {};
@@ -339,7 +348,7 @@ function renderSetup() {
   const c = cfg();
   $("#s-motto").hidden = !c.motto_on;
   if (document.activeElement !== $("#m-text")) $("#m-text").value = (c.motto && c.motto.text) || "";
-  $("#s-cats").innerHTML = cats().map(k => `<div class="cat-line"><span class="cat-ico" style="--cc:${esc(k.color)}">${esc(k.emoji || "⭐")}</span><div><b>${esc(k.name)}</b>${(k.subs || []).length ? `<div class="muted" style="margin:0">${k.subs.map(s => esc(s.name)).join(" · ")}</div>` : ""}</div></div>`).join("") || `<p class="muted">Noch keine.</p>`;
+  $("#s-cats").innerHTML = cats().map(k => `<div class="cat-line"><span class="cat-ico" style="--cc:${esc(k.color)}">${catIcon(k, 20)}</span><div><b>${esc(k.name)}</b>${(k.subs || []).length ? `<div class="muted" style="margin:0">${k.subs.map(s => esc(s.name)).join(" · ")}</div>` : ""}</div></div>`).join("") || `<p class="muted">Noch keine.</p>`;
 }
 $("#m-text").addEventListener("input", ev => { data.cfg.motto = { ...(data.cfg.motto || {}), text: ev.target.value }; prefsChanged(); });
 $("#btn-logout").onclick = () => {

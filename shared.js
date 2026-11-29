@@ -34,6 +34,7 @@ window.MeShared = (() => {
     { id: "rose", name: "Rose", bg: "#1a0a0e", ac: "#e8475f" },
     { id: "rosegold", name: "Roségold", bg: "#170d0f", ac: "#f0a080" },
     { id: "oliv", name: "Oliv", bg: "#12140a", ac: "#9aab3c" },
+    { id: "ninja", name: "Ninja", bg: "#0e0c0b", ac: "#c4161c" },
   ];
 
   // Linien-Icons für Kategorien (24er Raster, Strich in currentColor) – wie in der eigenen me-Ansicht
@@ -105,6 +106,11 @@ window.MeShared = (() => {
       mid: { src: "schach-mitte.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.45, zoom: 1.15, cover: 1, ty: 0.3 },
       strong: { src: "schach-stark.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.45, zoom: 1.15, cover: 1, ty: 0.3 },
       glow: { x: .5, y: .3 }, mane: "schach-glanz.png", tint: "schach-farbe.png" },
+    { id: "ninja", name: "Ninja", word: "Kampfgeist", theme: "ninja", light: .8,
+      sad: { src: "ninja-traurig.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.45, zoom: 1.15, cover: 1, ty: 0.3 },
+      mid: { src: "ninja-mitte.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.42, zoom: 1.15, cover: 1, ty: 0.3 },
+      strong: { src: "ninja-stark.jpg", w: 1100, h: 1473, fx: 0.5, fy: 0.4, zoom: 1.15, cover: 1, ty: 0.3 },
+      glow: { x: .5, y: .3 }, mane: "ninja-glanz.png", tint: "ninja-farbe.png" },
   ];
   const sceneById = id => SCENES.find(s => s.id === id) || SCENES[0];
   const themeFor = sceneId => { const t = THEMES.find(x => x.id === sceneById(sceneId).theme) || THEMES[0]; return { bg: t.bg, ac: t.ac }; };

@@ -14,7 +14,8 @@ Je besser der Tag, desto heller leuchtet die Lampe im Leuchtturm. Statistik übe
 
 Eine App für beides: dein persönliches me und die Ansicht für Klienten.
 - **Coach-Bereich** `coach.html` (⋯-Menü → „Klienten verwalten“): Anmeldung mit dem sysSport-Zugang, nur Admins. Klienten anlegen, Kategorien + Unterkategorien und Bewertungsstufen pflegen, Verlauf/Statistik und einzelne Tage ansehen, Link teilen, Zugang sperren, neuen Link erzeugen, Notiz (nur für dich).
-- **Klienten-Ansicht** `client.html#k=TOKEN`: Der Klient öffnet seinen Link einmal, danach startet me auf seinem Handy immer in seiner Ansicht. Er wählt Motiv (Löwe oder Leuchtturm) und Farben, schreibt sein Motto und bewertet seine Tage. Kategorien sind gesperrt.
+- **Klienten-Ansicht** `client.html#k=TOKEN`: Der Klient öffnet seinen Link einmal, danach startet me auf seinem Handy immer in seiner Ansicht. Er schreibt sein Motto und bewertet seine Tage. Motiv (Löwe oder Leuchtturm), Farben und Kategorien legt der Coach fest.
+- **Tagesabschluss** (ab 19 Uhr): drei Fragen (gut gelungen, dankbar, Neues erfahren) → „Tag abschließen“ gibt +10 % auf den Tageswert. Darunter der Sorgenfresser (`sorgenfresser.js`, SVG + Animation): Sorge eintippen, er frisst sie. Der Coach sieht Antworten und Sorgen im Verlauf.
 - Tageswert = Durchschnitt der bewerteten Kategorien; das Bild blendet von traurig (0 %) zu stark (100 %) über.
 - Daten: sysSport-Supabase, Tabellen `me_clients`, `me_client_days` (RLS: nur Admin). Klienten haben kein Konto, sie greifen über das geheime Token per RPC zu (`me_client_load`, `me_client_day`, `me_client_prefs`). Offline-Bewertungen werden nachgereicht.
 - Gemeinsamer Code: `shared.js` (Motive, Farben, Statistik), Stil `client.css`.

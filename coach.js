@@ -172,7 +172,7 @@ function renderVerlauf() {
     const abHtml = ab ? `<div class="ab-show">${ab.done ? "<b>🌙 Abgeschlossen (+10 %)</b>" : "<b>🌙 Abschluss angefangen</b>"}
       ${[["gut", "Gut gelungen"], ["dank", "Dankbar für"], ["neu", "Neu erfahren"]].filter(([id]) => (ab[id] || "").trim()).map(([id, l]) => `<div><span>${l}:</span> ${esc(ab[id].trim())}</div>`).join("")}
       ${(ab.sorgen || []).map(x => `<div class="sorg"><span>Sorge (gefressen):</span> ${esc(x)}</div>`).join("")}</div>` : "";
-    rows.push(`<div class="dayrow"><span class="d">${dayLabel(d)}</span><span class="p" style="color:${sc.g == null ? "var(--fg3)" : rs[rateIdx(sc.g * 3)].color}">${sc.g == null ? "–" : Math.round(sc.g * 100) + " %"}</span><span class="e">${parts}</span></div>${rtHtml}${abHtml}`);
+    rows.push(`<div class="dayrow"><span class="d">${dayLabel(d)}</span><span class="p" style="color:${sc.g == null ? "var(--fg3)" : rs[rateIdx(sc.g * 3)].color}">${sc.g == null ? "–" : Math.round(sc.g * 100) + " %"}</span><span class="e">${parts}${e.motto ? '<span class="felt" title="Motto gespürt">★ Motto</span>' : ""}</span></div>${rtHtml}${abHtml}`);
   }
   $("#c-days").innerHTML = rows.join("") || `<p class="muted" style="margin:0">In diesem Zeitraum keine Einträge.</p>`;
 }

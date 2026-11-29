@@ -112,6 +112,8 @@ let scene = null;
 function resolveScene() {
   scene = sceneById(cfg().scene);
   if ($("#img-sad").getAttribute("src") !== scene.sad.src) $("#img-sad").src = scene.sad.src;
+  $("#layer-mid").hidden = !scene.mid;
+  if (scene.mid && $("#img-mid").getAttribute("src") !== scene.mid.src) $("#img-mid").src = scene.mid.src;
   if ($("#img-strong").getAttribute("src") !== scene.strong.src) $("#img-strong").src = scene.strong.src;
   ["#img-mane", "#img-mane2"].forEach(sel => { const el = $(sel); el.hidden = !scene.mane; if (scene.mane && el.getAttribute("src") !== scene.mane) el.src = scene.mane; });
   $("#rays").hidden = !scene.mane; $("#beams").hidden = !scene.beam;
@@ -135,6 +137,7 @@ function layoutScene() {
   if (!scene) return;
   const W = innerWidth, H = Math.max(innerHeight, $("#probe").offsetHeight || 0);
   placeLayer($(".layer.sad"), scene.sad, W, H);
+  if (scene.mid) placeLayer($(".layer.mid"), scene.mid, W, H);
   const p = placeLayer($(".layer.strong"), scene.strong, W, H);
   const gx = p.x + scene.glow.x * p.iw, gy = p.y + scene.glow.y * p.ih;
   Object.assign($("#glow").style, { left: gx + "px", top: gy + "px" });
@@ -146,7 +149,9 @@ addEventListener("resize", layoutScene);
 function setScene(g) {
   const r = document.documentElement.style, sc = $("#scene");
   if (g == null) { r.setProperty("--mix", 1); r.setProperty("--bright", .4); r.setProperty("--glowop", 0); r.setProperty("--mane", 0); sc.classList.remove("rainy", "sparkle"); return; }
-  r.setProperty("--mix", smooth(.38, .62, g).toFixed(3));
+  // Mit Zwischenbild (Löwe): traurig → mittel (ab ~25 %) → stark (ab ~60 %); sonst direkt überblenden
+  if (scene && scene.mid) { r.setProperty("--mid", smooth(.22, .4, g).toFixed(3)); r.setProperty("--mix", smooth(.58, .76, g).toFixed(3)); }
+  else { r.setProperty("--mid", 0); r.setProperty("--mix", smooth(.38, .62, g).toFixed(3)); }
   // von ganz dunkel (0 %) bis hell (100 %); die Mähne beginnt ab 45 % golden zu leuchten
   r.setProperty("--bright", (.22 + .78 * g).toFixed(3));
   r.setProperty("--mane", smooth(.45, 1, g).toFixed(3));

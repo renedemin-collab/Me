@@ -130,9 +130,16 @@ $("#ctabs").addEventListener("click", ev => { const b = ev.target.closest("butto
 
 function renderVerlauf() {
   const c = cur(), days = daysBy[c.id] || {}, rs = rates(c), cs = c.cats || [];
-  const m = c.motto && c.motto.text && c.motto.text.trim();
-  $("#c-motto").hidden = !(c.motto_on && m);
-  if (m) $("#c-motto").innerHTML = `<p class="muted">Motto</p><p>„${esc(m)}“</p>`;
+  // ZRM des Klienten (nur eingeschaltete Bausteine mit Text)
+  const mo = c.motto || {}, z = c.zrm || {}, t = x => (x || "").trim();
+  const zparts = [
+    c.motto_on && t(mo.text) ? `<p class="muted">Motto</p><p>„${esc(t(mo.text))}“</p>` : "",
+    z.bild && t(mo.bild) ? `<p class="muted">Ressourcenbild</p><p class="zrm-p">${esc(t(mo.bild))}</p>` : "",
+    z.body && t(mo.body) ? `<p class="muted">Im Körper</p><p class="zrm-p">${esc(t(mo.body))}</p>` : "",
+    z.plans && Object.values(mo.plans || {}).some(t) ? `<p class="muted">Wenn-Dann-Pläne</p>${(c.cats || []).filter(k => t((mo.plans || {})[k.id])).map(k => `<p class="zrm-p"><b>${esc(k.name)}:</b> ${esc(t(mo.plans[k.id]))}</p>`).join("")}` : "",
+  ].filter(Boolean);
+  $("#c-motto").hidden = !zparts.length;
+  $("#c-motto").innerHTML = zparts.join("");
   $("#c-stats").innerHTML = Object.keys(days).length ? stats(days, cs, rs, range, sceneById(c.scene).word, c.routines || []).html
     : `<div class="card empty">${c.last_seen ? "Noch keine Bewertungen." : "Der Klient hat seinen Link noch nicht geöffnet."}</div>`;
   const rows = [];
@@ -311,6 +318,7 @@ function renderZugang() {
   $("#c-scene").innerHTML = SCENES.map(s => `<option value="${s.id}" ${c.scene === s.id ? "selected" : ""}>${s.name}</option>`).join("");
   renderThemes();
   $("#c-motto-on").setAttribute("aria-checked", !!c.motto_on);
+  document.querySelectorAll("[data-zrm]").forEach(b => b.setAttribute("aria-checked", !!(c.zrm || {})[b.dataset.zrm]));
   $("#c-adhs").setAttribute("aria-checked", !!c.adhs);
   $("#c-active").setAttribute("aria-checked", !!c.active);
 }
@@ -327,6 +335,7 @@ $("#c-themes").addEventListener("click", ev => { const b = ev.target.closest("[d
 $("#c-accent").addEventListener("input", ev => setTheme({ ...themeOf(cur()), ac: ev.target.value }));
 $("#c-bg").addEventListener("input", ev => setTheme({ ...themeOf(cur()), bg: ev.target.value }));
 $("#c-adhs").onclick = () => { patch({ adhs: !cur().adhs }, true); renderZugang(); $("#ctab-termine").hidden = !cur().adhs; };
+document.querySelectorAll("[data-zrm]").forEach(b => { b.onclick = () => { const z = { ...(cur().zrm || {}) }; z[b.dataset.zrm] = !z[b.dataset.zrm]; patch({ zrm: z }, true); renderZugang(); }; });
 $("#c-motto-on").onclick = () => { patch({ motto_on: !cur().motto_on }, true); renderZugang(); };
 $("#c-active").onclick = () => {
   if (cur().active && !confirm("Zugang sperren? Der Klient kann die App dann nicht mehr nutzen, bis du ihn wieder aktivierst.")) return;

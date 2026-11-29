@@ -301,13 +301,67 @@ function renderMascots() {
   const key = vis.map(m => m.id + m.img.length + (m.text || "") + (m.name || "")).join("|");
   if (key === mascotKey) return;
   mascotKey = key;
-  $("#mascots").innerHTML = vis.map((m, i) => `<button class="mascot" data-m="${esc(m.id)}" style="--d:${i * .7}s" aria-label="${esc(m.name || "Maskottchen")}"><img src="${m.img}" alt=""></button>`).join("");
+  $("#mascots").innerHTML = vis.map((m, i) => `<button class="mascot" data-m="${esc(m.id)}" style="--d:${i * .7}s" aria-label="${esc(m.name || "Maskottchen")}"><img src="${m.img}" alt="" draggable="false"></button>`).join("");
+  placeMascots();
 }
 // Sprechblase: Antippen der Blase, irgendwo anders oder nach 4 s schließt sie
 let bubbleT;
 function closeBubble() { clearTimeout(bubbleT); document.querySelectorAll(".mascot-bubble").forEach(x => x.remove()); }
 document.addEventListener("click", ev => { if (!ev.target.closest(".mascot")) closeBubble(); });
+// Ziehen: Maskottchen festhalten und verschieben – Platz wird je Seite auf diesem Gerät gemerkt. Doppelt antippen = zurück.
+const POS_KEY = "me.client.mascotpos";
+let mpos = {}; try { mpos = JSON.parse(store.getItem(POS_KEY)) || {}; } catch (e) {}
+const curMView = () => $("#mascots").dataset.view || "today";
+function placeMascots() {
+  const p = mpos[curMView()] || {};
+  document.querySelectorAll(".mascot").forEach(el => { const o = p[el.dataset.m] || [0, 0]; el.style.setProperty("--tx", o[0] + "px"); el.style.setProperty("--ty", o[1] + "px"); });
+}
+function savePos(id, x, y) {
+  const v = curMView(); mpos[v] = mpos[v] || {};
+  if (x === 0 && y === 0) delete mpos[v][id]; else mpos[v][id] = [Math.round(x), Math.round(y)];
+  try { store.setItem(POS_KEY, JSON.stringify(mpos)); } catch (e) {}
+}
+let drag = null, justDragged = 0, lastTap = { id: "", t: 0 };
+$("#mascots").addEventListener("pointerdown", ev => {
+  const el = ev.target.closest(".mascot"); if (!el || ev.target.closest(".mascot-bubble")) return;
+  const o = (mpos[curMView()] || {})[el.dataset.m] || [0, 0];
+  drag = { el, id: el.dataset.m, sx: ev.clientX, sy: ev.clientY, ox: o[0], oy: o[1], moved: false, pid: ev.pointerId };
+});
+addEventListener("pointermove", ev => {
+  if (!drag || ev.pointerId !== drag.pid) return;
+  const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+  if (!drag.moved) { drag.moved = true; drag.el.classList.add("dragging"); closeBubble(); try { drag.el.setPointerCapture(drag.pid); } catch (e) {} }
+  ev.preventDefault();
+  // im Bildschirm halten
+  drag.el.style.setProperty("--tx", "0px"); drag.el.style.setProperty("--ty", "0px");
+  const r = drag.el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const x = Math.min(W - r.right + 4, Math.max(-r.left - 4, drag.ox + dx)), y = Math.min(H - r.bottom, Math.max(-r.top + 40, drag.oy + dy));
+  drag.x = x; drag.y = y;
+  drag.el.style.setProperty("--tx", x + "px"); drag.el.style.setProperty("--ty", y + "px");
+}, { passive: false });
+function endDrag() {
+  if (!drag) return;
+  if (drag.moved) {
+    savePos(drag.id, drag.x ?? drag.ox, drag.y ?? drag.oy);
+    drag.el.classList.remove("dragging"); drag.el.classList.remove("drop"); void drag.el.offsetWidth; drag.el.classList.add("drop");
+    justDragged = Date.now();
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+  drag = null;
+}
+addEventListener("pointerup", endDrag); addEventListener("pointercancel", endDrag);
 $("#mascots").addEventListener("click", ev => {
+  if (Date.now() - justDragged < 350) { ev.stopPropagation(); return; }
+  const tapped = ev.target.closest("[data-m]");
+  if (tapped && !ev.target.closest(".mascot-bubble")) {
+    // doppelt antippen: zurück an den Standardplatz
+    if (lastTap.id === tapped.dataset.m && Date.now() - lastTap.t < 350) {
+      lastTap = { id: "", t: 0 }; closeBubble(); savePos(tapped.dataset.m, 0, 0); placeMascots();
+      tapped.classList.remove("drop"); void tapped.offsetWidth; tapped.classList.add("drop"); return;
+    }
+    lastTap = { id: tapped.dataset.m, t: Date.now() };
+  }
   if (ev.target.closest(".mascot-bubble")) { ev.stopPropagation(); return closeBubble(); }
   const b = ev.target.closest("[data-m]"); if (!b) return;
   const m = (cfg().mascots || []).find(x => x.id === b.dataset.m); if (!m) return;
@@ -562,7 +616,7 @@ function show(view, keepScroll) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
   $("#tabs").hidden = view === "nokey" || view === "consent";
   $("#mascots").hidden = view === "nokey" || view === "consent";
-  $("#mascots").dataset.view = view; closeBubble(); // jede Seite hat ihren eigenen Platz
+  $("#mascots").dataset.view = view; closeBubble(); placeMascots(); // jede Seite hat ihren eigenen Platz
   if (view !== "nokey" && view !== "consent" && data.cfg) renderMascots();
   if (!keepScroll) window.scrollTo(0, 0);
   if (view === "stats") renderStats();

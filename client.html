@@ -53,6 +53,27 @@
 
 <main>
   <!-- Kein Zugang -->
+  <!-- Einwilligung (beim ersten Öffnen) -->
+  <section id="view-consent" class="view">
+    <div class="card consent">
+      <h3 id="cs-title">Bevor es losgeht</h3>
+      <p id="cs-intro"></p>
+      <ul class="cs-list">
+        <li>Du bewertest deinen Tag, hakst Routinen ab und kannst abends einen Tagesabschluss schreiben.</li>
+        <li>Das kann Angaben zur Gesundheit enthalten (z. B. Stimmung, Schlaf, Sorgen).</li>
+        <li><b>Du entscheidest</b>, was dein Coach sieht – unter Einstellen, jederzeit änderbar. Was du nicht teilst, bleibt nur auf deinem Handy.</li>
+        <li>Einträge werden nach 12 Monaten automatisch gelöscht. Du kannst jederzeit widerrufen.</li>
+      </ul>
+      <p><a href="datenschutz.html" id="cs-link">Datenschutzhinweise lesen</a></p>
+      <div id="cs-parent" hidden>
+        <label class="lbl-c" for="cs-parent-name">Name des Elternteils / der erziehungsberechtigten Person</label>
+        <input class="field" id="cs-parent-name" maxlength="80" autocomplete="name">
+      </div>
+      <label class="cs-check"><input type="checkbox" id="cs-ok"><span id="cs-check-text"></span></label>
+      <button class="btn accent" id="cs-go" disabled>Einwilligen und loslegen</button>
+    </div>
+  </section>
+
   <section id="view-nokey" class="view">
     <div class="card empty" style="margin-top:40vh">
       <b>Kein Zugang gefunden.</b><br>Öffne den persönlichen Link, den du von deinem Coach bekommen hast.
@@ -163,6 +184,8 @@
     <div class="card">
       <h3>Daten</h3>
       <p class="muted">Deine Bewertungen werden auf diesem Gerät gespeichert und verschlüsselt an deinen Coach übertragen (Server in der EU).</p>
+      <a class="btn ghost" href="datenschutz.html">Datenschutzhinweise</a>
+      <button class="btn ghost" id="btn-revoke" hidden>Einwilligung widerrufen</button>
       <button class="btn danger" id="btn-logout">Von diesem Gerät abmelden</button>
     </div>
     <p class="saved" id="saved">Änderungen werden automatisch gespeichert.</p>
@@ -190,6 +213,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="legal.js"></script>
 <script src="shared.js"></script>
 <script src="sorgenfresser.js"></script>
 <script src="tag.js"></script>

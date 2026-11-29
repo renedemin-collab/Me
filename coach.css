@@ -64,3 +64,4 @@ select.field { appearance: auto; }
 .motto-show .zrm-p b { color: var(--ac); }
 .share-info { font-size: 14px; color: var(--fg2); border-color: rgba(var(--ac-rgb), .4); }
 .share-info b { color: var(--fg); }
+.consent-state { font-size: 13px; color: var(--fg2); margin: 2px 0 10px; }

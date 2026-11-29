@@ -98,6 +98,8 @@
       <div class="card">
         <h3>Persönlicher Link</h3>
         <p class="muted">Schick ihn dem Klienten. Er öffnet ihn einmal auf dem Handy und legt die App auf den Home-Bildschirm.</p>
+        <div class="toggle-row"><span>Minderjährig (unter 16) – ein Elternteil willigt ein</span><button class="switch" id="c-minor" role="switch" aria-checked="false"><i></i></button></div>
+        <p class="consent-state" id="c-consent"></p>
         <input class="field mono" id="c-link" readonly>
         <div class="row2">
           <button class="btn accent" id="btn-share">Teilen</button>
@@ -135,6 +137,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="legal.js"></script>
 <script src="shared.js"></script>
 <script src="termine.js"></script>
 <script src="coach.js"></script>

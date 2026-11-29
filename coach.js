@@ -325,6 +325,8 @@ $("#rates-reset").onclick = () => { patch({ rates: null }, true); renderRateEdit
 function renderZugang() {
   const c = cur();
   $("#c-link").value = linkFor(c);
+  $("#c-minor").setAttribute("aria-checked", !!c.minor);
+  $("#c-consent").textContent = consentText(c);
   $("#c-name").value = c.name; $("#c-note").value = c.note || "";
   $("#c-scene").innerHTML = SCENES.map(s => `<option value="${s.id}" ${c.scene === s.id ? "selected" : ""}>${s.name}</option>`).join("");
   renderThemes();
@@ -356,11 +358,27 @@ $("#btn-copy").onclick = async () => {
   try { await navigator.clipboard.writeText(linkFor(cur())); toast("Link kopiert"); }
   catch (e) { $("#c-link").select(); toast("Link markiert – jetzt kopieren"); }
 };
+// Teilen-Text: an den Klienten oder (minderjährig) an die Eltern, mit Datenschutz-Link
+function shareText(c) {
+  const ds = new URL("datenschutz.html", location.href).href, first = c.name.trim().split(" ")[0];
+  return c.minor
+    ? `Hallo! Hier ist der persönliche Zugang zur App „me“ für ${first}. Bitte den Link auf ${first}s Handy öffnen – beim ersten Öffnen bestätigt ein Elternteil kurz die Einwilligung zum Datenschutz. Danach „Zum Startbildschirm hinzufügen“.\n\nDatenschutzhinweise: ${ds}\n\nZugang:`
+    : `Hi ${first}! Hier ist dein persönlicher Zugang zu „me“. Einmal öffnen, kurz die Einwilligung zum Datenschutz bestätigen und zum Startbildschirm hinzufügen.\n\nDatenschutzhinweise: ${ds}\n\nDein Zugang:`;
+}
 $("#btn-share").onclick = async () => {
   const c = cur(), url = linkFor(c);
-  if (navigator.share) { try { await navigator.share({ title: "me", text: "Dein persönlicher Zugang zu me – einmal öffnen und zum Home-Bildschirm hinzufügen:", url }); } catch (e) {} }
-  else $("#btn-copy").click();
+  if (navigator.share) { try { await navigator.share({ title: "me", text: shareText(c), url }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(shareText(c) + " " + url); toast("Text mit Link kopiert"); } catch (e) { $("#btn-copy").click(); } }
 };
+$("#c-minor").onclick = () => { patch({ minor: !cur().minor }, true); renderZugang(); };
+function consentText(c) {
+  const k = c.consent, L = window.ME_LEGAL;
+  if (!L || !L.ready) return "Einwilligung: wird abgefragt, sobald die Angaben zum Verantwortlichen in legal.js stehen.";
+  if (!k) return "⏳ Noch keine Einwilligung – wird beim ersten Öffnen abgefragt.";
+  if (k.revoked) return `⛔ Einwilligung widerrufen${k.revoked_at ? " am " + new Date(k.revoked_at).toLocaleDateString("de-DE") : ""}.`;
+  const d = k.at ? new Date(k.at).toLocaleDateString("de-DE") : "";
+  return `✓ Einwilligung ${k.by === "parent" ? `durch Elternteil${k.parent ? " (" + k.parent + ")" : ""}` : "durch den Klienten"} am ${d}${k.version !== L.version ? " – ältere Fassung, wird neu abgefragt" : ""}.`;
+}
 $("#btn-newlink").onclick = async () => {
   if (!confirm("Neuen Link erzeugen? Der alte Link funktioniert dann nicht mehr – auch nicht auf dem Handy des Klienten.")) return;
   const b = new Uint8Array(18); crypto.getRandomValues(b);

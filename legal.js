@@ -4,9 +4,10 @@
 // version erhöhen, wenn sich der Text wesentlich ändert → Klienten werden erneut gefragt.
 window.ME_LEGAL = (() => {
   const L = {
-    company: "",          // z. B. "Muster GmbH"
-    address: "",          // z. B. "Musterstraße 1, 12345 Musterstadt"
-    email: "",            // E-Mail für Datenschutzfragen
+    company: "FIGHTER4personality GmbH",
+    address: "Am Moosfeld 13, 81829 München",
+    email: "rene.demin@systemischer-sport.coach", // E-Mail für Datenschutzfragen
+    represented: "vertreten durch den Geschäftsführer René Demin · Amtsgericht München, HRB 277158",
     contact: "René Demin", // Ansprechpartner für den Datenschutz (bzw. Datenschutzbeauftragter, falls bestellt)
     contactRole: "Ansprechpartner für den Datenschutz",
     version: "2026-11-29",

@@ -303,16 +303,23 @@ function renderMascots() {
   mascotKey = key;
   $("#mascots").innerHTML = vis.map((m, i) => `<button class="mascot" data-m="${esc(m.id)}" style="--d:${i * .7}s" aria-label="${esc(m.name || "Maskottchen")}"><img src="${m.img}" alt=""></button>`).join("");
 }
+// Sprechblase: Antippen der Blase, irgendwo anders oder nach 4 s schließt sie
+let bubbleT;
+function closeBubble() { clearTimeout(bubbleT); document.querySelectorAll(".mascot-bubble").forEach(x => x.remove()); }
+document.addEventListener("click", ev => { if (!ev.target.closest(".mascot")) closeBubble(); });
 $("#mascots").addEventListener("click", ev => {
+  if (ev.target.closest(".mascot-bubble")) { ev.stopPropagation(); return closeBubble(); }
   const b = ev.target.closest("[data-m]"); if (!b) return;
   const m = (cfg().mascots || []).find(x => x.id === b.dataset.m); if (!m) return;
-  document.querySelectorAll(".mascot-bubble").forEach(x => x.remove());
+  const open = b.querySelector(".mascot-bubble");
+  closeBubble();
+  if (open) return; // zweites Antippen schließt
   const t = (m.text || "").trim() || (m.name ? `Hallo, ich bin ${m.name}!` : "Hallo!");
   const bub = document.createElement("div"); bub.className = "mascot-bubble";
   bub.innerHTML = `${m.name ? `<b>${esc(m.name)}</b>` : ""}${esc(t)}`;
   b.appendChild(bub); b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop");
   if (navigator.vibrate) navigator.vibrate(10);
-  setTimeout(() => bub.remove(), 3500);
+  bubbleT = setTimeout(closeBubble, 4000);
 });
 function renderScore() {
   renderMascots();
@@ -555,6 +562,7 @@ function show(view, keepScroll) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
   $("#tabs").hidden = view === "nokey" || view === "consent";
   $("#mascots").hidden = view === "nokey" || view === "consent";
+  $("#mascots").dataset.view = view; closeBubble(); // jede Seite hat ihren eigenen Platz
   if (view !== "nokey" && view !== "consent" && data.cfg) renderMascots();
   if (!keepScroll) window.scrollTo(0, 0);
   if (view === "stats") renderStats();

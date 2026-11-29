@@ -426,3 +426,16 @@ body.as-coach #view-stats, body.as-coach #view-setup, body.as-coach #view-tagebu
 @media (max-width: 380px) { .mascot { width: 54px; height: 70px; } }
 .share-coach { margin: 10px 0 0; font-size: 13px; color: var(--ac); }
 .switch:disabled { cursor: default; }
+
+/* Maskottchen: auf jeder Seite ein anderer Platz */
+.mascots { transition: opacity .3s; }
+.mascots[data-view="stats"] { right: auto; left: 10px; }
+.mascots[data-view="stats"] .mascot-bubble { right: auto; left: 0; border-radius: 14px 14px 14px 4px; }
+.mascots[data-view="tagebuch"] { right: -14px; bottom: auto; top: 42%; flex-direction: column; }
+.mascots[data-view="tagebuch"] .mascot { transform-origin: 100% 100%; rotate: -12deg; }
+.mascots[data-view="tagebuch"] .mascot-bubble { right: calc(100% + 4px); bottom: 20%; rotate: 12deg; }
+.mascots[data-view="setup"] { right: 10px; bottom: auto; top: calc(var(--safe-t) + 2px); z-index: 6; }
+.mascots[data-view="setup"] .mascot { width: 38px; height: 50px; }
+body.as-coach .mascots[data-view="setup"] { top: calc(var(--safe-t) + 42px); }
+.mascots[data-view="setup"] .mascot-bubble { bottom: auto; top: calc(100% + 6px); border-radius: 14px 4px 14px 14px; }
+.mascot-bubble { cursor: pointer; }

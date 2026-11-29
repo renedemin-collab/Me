@@ -1,5 +1,5 @@
 // me – Offline-Cache für die App-Dateien.
-const CACHE = "me-v4";
+const CACHE = "me-v5";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "leuchtturm.jpg", "manifest.webmanifest",
   "icons/icon-192.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -17,8 +17,12 @@ self.addEventListener("fetch", e => {
 // Rücken-Erinnerungen
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || "me", {
-    body: d.body || "", tag: d.tag || "me", renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png"
+  // Motto lokal dazulesen (liegt nur auf dem Gerät)
+  e.waitUntil(caches.open("medata").then(c => c.match("motto")).then(r => r ? r.json() : {}).catch(() => ({})).then(m => {
+    const body = (m && m.text ? "„" + m.text + "“\n" : "") + (d.body || "");
+    return self.registration.showNotification(d.title || "me", {
+      body, tag: d.tag || "me", renotify: true, icon: "icons/icon-192.png", badge: "icons/icon-192.png"
+    });
   }));
 });
 self.addEventListener("notificationclick", e => {

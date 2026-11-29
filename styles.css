@@ -228,7 +228,7 @@ main {
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
 .tabs button {
-  border: 0; background: none; border-radius: 17px; padding: 8px 20px;
+  border: 0; background: none; border-radius: 17px; padding: 8px 14px;
   display: flex; align-items: center; gap: 8px; color: var(--gray-500); font-weight: 600; font-size: 14px;
 }
 .tabs button.on { background: var(--blue-700); color: var(--yellow); }
@@ -275,3 +275,36 @@ main {
 .switch[aria-checked="true"] { background: var(--yellow); }
 .switch[aria-checked="true"] i { transform: translateX(22px); background: var(--navy); }
 .switch:disabled { opacity: .5; }
+
+/* Motto (ZRM) */
+#view-motto { padding-top: calc(var(--safe-t) + 70px); }
+.motto-card { text-align: center; padding: 14px 16px; }
+.motto-text { font: italic 400 19px/1.35 Georgia, "Times New Roman", serif; color: var(--gray-100); margin: 0 0 10px; }
+.motto-text::before { content: "„"; color: var(--yellow); }
+.motto-text::after { content: "“"; color: var(--yellow); }
+.motto-empty { color: var(--gray-300); font-size: 14px; margin: 0 0 10px; }
+.motto-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.pill {
+  border: 1px solid var(--glass-line); background: rgba(27, 54, 83, .7); color: var(--gray-100);
+  border-radius: 18px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+}
+.pill.on { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
+.pill.ghost { background: transparent; color: var(--gray-300); }
+.motto-body { margin: 10px 0 0; font-size: 13px; color: var(--gray-300); text-align: left; border-top: 1px solid var(--glass-line); padding-top: 10px; white-space: pre-line; }
+.field {
+  width: 100%; resize: vertical; border-radius: 12px; border: 1px solid var(--glass-line);
+  background: rgba(8, 19, 31, .55); color: var(--gray-100); font: inherit; font-size: 15px; padding: 10px 12px;
+}
+.field:focus { outline: none; border-color: var(--yellow); }
+.field.big { font: italic 18px/1.35 Georgia, serif; }
+.resbild { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.resbild img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.resbild .muted { margin: 0; }
+.plan-row + .plan-row { margin-top: 10px; }
+.plan-row label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-300); margin: 0 0 5px 2px; }
+.saved { text-align: center; color: var(--gray-500); font-size: 12px; }
+.plan-hint {
+  margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px;
+  background: rgba(244, 197, 66, .1); border: 1px solid rgba(244, 197, 66, .3); color: var(--gray-100);
+}
+.plan-hint b { color: var(--yellow); display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }

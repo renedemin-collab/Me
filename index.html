@@ -41,6 +41,8 @@
       <div class="glow-label" id="glow-label">Leuchtkraft</div>
     </div>
 
+    <div class="card motto-card" id="motto-card"></div>
+
     <nav class="daynav">
       <button class="icon-btn" id="day-prev" aria-label="Tag zurück">
         <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -52,6 +54,31 @@
     </nav>
 
     <div id="cats"></div>
+  </section>
+
+  <!-- MOTTO (ZRM) -->
+  <section id="view-motto" class="view">
+    <div class="card">
+      <h3>Mein Motto-Ziel</h3>
+      <p class="muted">Dein Haltungsziel aus dem ZRM, in deinen eigenen Worten. Es steht jeden Tag über deinem Leuchtturm und in deinen Erinnerungen.</p>
+      <textarea class="field big" id="m-text" rows="3" placeholder="z. B. Wie ein Leuchtturm stehe ich ruhig und fest – und lasse mein Licht leuchten."></textarea>
+    </div>
+    <div class="card">
+      <h3>Mein Ressourcenbild</h3>
+      <div class="resbild"><img src="icons/icon-192.png" alt="Leuchtturm"><p class="muted">Was bedeutet der Leuchtturm für dich? Welches Gefühl löst er aus?</p></div>
+      <textarea class="field" id="m-bild" rows="3" placeholder="z. B. Er steht, egal wie hoch die Wellen sind. Ruhe, Halt, Wärme."></textarea>
+    </div>
+    <div class="card">
+      <h3>Mein Motto im Körper</h3>
+      <p class="muted">Embodiment: Welche Haltung oder Bewegung macht dein Motto spürbar – eine große (für allein) und eine kleine (unauffällig im Alltag)?</p>
+      <textarea class="field" id="m-body" rows="3" placeholder="z. B. Groß: aufrichten, Arme weit. Klein: Füße fest auf den Boden, Schultern sinken lassen."></textarea>
+    </div>
+    <div class="card">
+      <h3>Wenn-Dann-Pläne</h3>
+      <p class="muted">Für schwierige Momente. Der Plan erscheint bei der Rubrik, sobald du dort „miserabel“ oder „naja“ wählst.</p>
+      <div id="m-plans"></div>
+    </div>
+    <p class="saved" id="m-saved">Wird automatisch gespeichert.</p>
   </section>
 
   <!-- STATISTIK -->
@@ -69,6 +96,10 @@
   <button data-view="today" class="on">
     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 21h6M10 21l.6-11h2.8l.6 11M8.5 10h7M10 6.5h4V10h-4zM12 3v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span>Heute</span>
+  </button>
+  <button data-view="motto">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <span>Motto</span>
   </button>
   <button data-view="stats">
     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 20V12M10 20V5M15 20v-9M20 20V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>

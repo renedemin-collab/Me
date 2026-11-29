@@ -30,6 +30,7 @@ function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.days) return d; } catch (e) {}
   return { v: 1, days: {} };
 }
+const motto = () => data.motto || (data.motto = { text: "", bild: "", body: "", plans: {} });
 let data = load();
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(data)); }
@@ -80,6 +81,8 @@ function renderToday() {
         <div class="cat-ico ${v != null ? "done" : ""}"><svg viewBox="0 0 24 24" width="22" height="22">${c.icon}</svg></div>
         <div><h2 class="cat-title">${c.name}</h2><div class="cat-sub">${v == null ? c.sub : (c.subs ? "Ø " : "") + RATINGS[Math.round(v)]}</div></div>
       </div>`;
+    const plan = (motto().plans || {})[c.id];
+    const hint = plan && v != null && v < 1.5 ? `<div class="plan-hint"><b>Dein Wenn-Dann-Plan</b>${esc(plan)}</div>` : "";
     if (c.subs) {
       const sv = (e[c.id] && typeof e[c.id] === "object") ? e[c.id] : {};
       return `<article class="card cat">${head}
@@ -88,15 +91,17 @@ function renderToday() {
           <div class="rates small" role="radiogroup" aria-label="${m.name}">
             ${RATINGS.map((r, i) => `<button class="rate ${sv[m.id] === i ? "on" : ""}" data-c="${c.id}" data-s="${m.id}" data-v="${i}" role="radio" aria-checked="${sv[m.id] === i}">${r}</button>`).join("")}
           </div></div>`).join("")}
+        ${hint}
       </article>`;
     }
     return `<article class="card cat">${head}
       <div class="rates" role="radiogroup" aria-label="${c.name}">
         ${RATINGS.map((r, i) => `<button class="rate ${v === i ? "on" : ""}" data-c="${c.id}" data-v="${i}" role="radio" aria-checked="${v === i}"><span class="bulb"></span>${r}</button>`).join("")}
-      </div>
+      </div>${hint}
     </article>`;
   }).join("");
 
+  renderMottoCard(k);
   const sc = dayScore(k);
   setGlow(sc.glow);
   const pct = Math.round(sc.glow * 100);
@@ -228,6 +233,7 @@ function renderStats() {
       <div class="card kpi"><b>${logged}<small style="font-size:14px;color:var(--gray-500)">/${range}</small></b><span>Tage erfasst</span></div>
       <div class="card kpi"><b>${streak()}</b><span>Tage in Folge</span></div>
     </div>
+    ${motto().text ? `<div class="card"><h3>Motto gespürt</h3><p class="muted" style="margin:0">An <b style="color:var(--yellow)">${days.filter(d => dayEntry(iso(d)).motto).length} von ${range}</b> Tagen hast du bewusst an dein Motto gedacht.</p></div>` : ""}
     <div class="card">
       <h3>Leuchtkraft pro Tag</h3>
       <p class="muted">${trendTxt(a, ap) || "Je höher, desto heller die Lampe."}</p>
@@ -262,11 +268,67 @@ function show(view) {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
   window.scrollTo(0, 0);
-  if (view === "stats") renderStats(); else renderToday();
+  if (view === "stats") renderStats();
+  else if (view === "motto") renderMotto();
+  else renderToday();
 }
 document.querySelector(".tabs").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if (b) show(b.dataset.view);
 });
+
+// ---------- Motto (ZRM) ----------
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+let showBody = false;
+function renderMottoCard(k) {
+  const m = motto(), el = $("#motto-card");
+  if (!m.text.trim()) {
+    el.innerHTML = `<p class="motto-empty">Dein ZRM-Motto-Ziel fehlt noch.</p><div class="motto-actions"><button class="pill" data-act="edit">Motto festlegen</button></div>`;
+    return;
+  }
+  const felt = !!dayEntry(k).motto;
+  el.innerHTML = `<p class="motto-text">${esc(m.text.trim())}</p>
+    <div class="motto-actions">
+      <button class="pill ${felt ? "on" : ""}" data-act="felt">${felt ? "✓ Heute gespürt" : "Motto gespürt"}</button>
+      ${m.body.trim() ? `<button class="pill ghost" data-act="body">${showBody ? "weniger" : "Im Körper"}</button>` : ""}
+    </div>
+    ${showBody && m.body.trim() ? `<p class="motto-body">${esc(m.body.trim())}</p>` : ""}`;
+}
+$("#motto-card").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act, k = iso(cur);
+  if (act === "edit") return show("motto");
+  if (act === "body") { showBody = !showBody; return renderMottoCard(k); }
+  if (act === "felt") {
+    const e = { ...dayEntry(k) };
+    if (e.motto) delete e.motto; else e.motto = 1;
+    if (Object.keys(e).length) data.days[k] = e; else delete data.days[k];
+    save(); if (navigator.vibrate) navigator.vibrate(e.motto ? [10, 40, 10] : 8);
+    renderMottoCard(k);
+  }
+});
+function renderMotto() {
+  const m = motto();
+  $("#m-text").value = m.text; $("#m-bild").value = m.bild; $("#m-body").value = m.body;
+  $("#m-plans").innerHTML = CATS.map(c => `<div class="plan-row"><label for="p-${c.id}">${c.name}</label>
+    <textarea class="field" rows="2" id="p-${c.id}" data-plan="${c.id}" placeholder="Wenn …, dann …">${esc((m.plans || {})[c.id] || "")}</textarea></div>`).join("");
+}
+let mt;
+$("#view-motto").addEventListener("input", ev => {
+  const t = ev.target, m = motto();
+  if (t.id === "m-text") m.text = t.value;
+  else if (t.id === "m-bild") m.bild = t.value;
+  else if (t.id === "m-body") m.body = t.value;
+  else if (t.dataset.plan) { m.plans = m.plans || {}; m.plans[t.dataset.plan] = t.value; }
+  else return;
+  clearTimeout(mt);
+  mt = setTimeout(() => { save(); shareMotto(); $("#m-saved").textContent = "Gespeichert ✓"; setTimeout(() => { $("#m-saved").textContent = "Wird automatisch gespeichert."; }, 1500); }, 400);
+});
+// Motto für die Erinnerungen bereitlegen (der Service Worker liest es lokal – es geht nicht an den Server)
+function shareMotto() {
+  if (!("caches" in window)) return;
+  caches.open("medata").then(c => c.put("motto", new Response(JSON.stringify({ text: motto().text.trim() }), { headers: { "Content-Type": "application/json" } }))).catch(() => {});
+}
+shareMotto();
 
 // ---------- Einstellungen ----------
 const sheet = open => { $("#sheet").hidden = !open; $("#sheet-bg").hidden = !open; };

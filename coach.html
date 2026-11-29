@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140e08">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>me · Klienten</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="client.css">
+<link rel="stylesheet" href="coach.css">
+</head>
+<body class="coach">
+
+<header class="ctop">
+  <a class="icon-btn" href="./" aria-label="Zurück zu me" id="btn-back">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+  <h1 id="title">Klienten</h1>
+  <button class="icon-btn" id="btn-logout" aria-label="Abmelden" hidden>
+    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</header>
+
+<main class="cmain">
+  <!-- Anmelden -->
+  <section id="v-login" class="view">
+    <form class="card" id="login-form">
+      <h3>Als Coach anmelden</h3>
+      <p class="muted">Mit deinem Zugang zur sysSport-App (nur Admins).</p>
+      <div class="stack">
+        <input class="field" type="email" id="l-mail" placeholder="E-Mail" autocomplete="username" required>
+        <input class="field" type="password" id="l-pw" placeholder="Passwort" autocomplete="current-password" required>
+        <button class="btn accent" type="submit" id="l-btn">Anmelden</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Liste -->
+  <section id="v-list" class="view">
+    <div id="list"></div>
+    <form class="card add" id="add-form">
+      <input class="field" id="add-name" maxlength="60" placeholder="Name oder Kürzel des Klienten" required>
+      <button class="btn accent" type="submit">+ Klient anlegen</button>
+    </form>
+  </section>
+
+  <!-- Klient -->
+  <section id="v-client" class="view">
+    <div class="seg tabs2" id="ctabs">
+      <button data-t="verlauf" class="on">Verlauf</button>
+      <button data-t="kategorien">Kategorien</button>
+      <button data-t="zugang">Zugang</button>
+    </div>
+
+    <div id="t-verlauf" class="tpane">
+      <div class="card motto-show" id="c-motto" hidden></div>
+      <div class="seg" id="range">
+        <button data-r="7" class="on">7 Tage</button>
+        <button data-r="30">30 Tage</button>
+        <button data-r="90">90 Tage</button>
+      </div>
+      <div id="c-stats"></div>
+      <div class="card"><h3>Einzelne Tage</h3><div id="c-days"></div></div>
+    </div>
+
+    <div id="t-kategorien" class="tpane" hidden>
+      <div class="card">
+        <h3>Kategorien</h3>
+        <p class="muted">Erscheinen beim Klienten, sobald er die App öffnet. Mit Unterkategorien wird jede einzeln bewertet.</p>
+        <div id="s-cats"></div>
+        <button class="btn" id="cat-add">+ Kategorie</button>
+      </div>
+      <div class="card">
+        <h3>Bewertungsstufen</h3>
+        <div id="s-rates"></div>
+        <button class="btn ghost" id="rates-reset">Standard (miserabel · naja · gut · top)</button>
+      </div>
+      <p class="saved" id="saved">Änderungen werden automatisch gespeichert.</p>
+    </div>
+
+    <div id="t-zugang" class="tpane" hidden>
+      <div class="card">
+        <h3>Persönlicher Link</h3>
+        <p class="muted">Schick ihn dem Klienten. Er öffnet ihn einmal auf dem Handy und legt die App auf den Home-Bildschirm.</p>
+        <input class="field mono" id="c-link" readonly>
+        <div class="row2">
+          <button class="btn accent" id="btn-share">Teilen</button>
+          <button class="btn" id="btn-copy">Kopieren</button>
+        </div>
+        <a class="btn ghost" id="btn-preview" target="_blank" rel="noopener">Vorschau ansehen</a>
+      </div>
+      <div class="card">
+        <h3>Klient</h3>
+        <div class="stack">
+          <label class="lbl">Name<input class="field" id="c-name" maxlength="60"></label>
+          <label class="lbl">Motiv (der Klient kann es selbst ändern)
+            <select class="field" id="c-scene"></select></label>
+          <div class="toggle-row"><span>Motto anzeigen</span><button class="switch" id="c-motto-on" role="switch" aria-checked="true"><i></i></button></div>
+          <div class="toggle-row"><span>Zugang aktiv</span><button class="switch" id="c-active" role="switch" aria-checked="true"><i></i></button></div>
+          <label class="lbl">Notiz (sieht nur du)<textarea class="field" id="c-note" rows="3"></textarea></label>
+        </div>
+      </div>
+      <div class="card stack">
+        <button class="btn" id="btn-newlink">Neuen Link erzeugen (alter wird ungültig)</button>
+        <button class="btn danger" id="btn-del">Klient und alle Einträge löschen</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="shared.js"></script>
+<script src="coach.js"></script>
+</body>
+</html>

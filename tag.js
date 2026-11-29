@@ -52,6 +52,7 @@ window.MeTag = (() => {
       return `<article class="card abschluss">
         <h3>🌙 Tagesabschluss <span class="bonus ${a.done ? "got" : ""}">${a.done ? "✓ +10 %" : "+10 %"}</span></h3>
         <p class="muted">Nimm dir ein paar Minuten für deinen Tag.</p>
+        ${api.abschlussExtra ? api.abschlussExtra(k) : ""}
         ${QUESTIONS.map(([id, q]) => `<div class="q"><label for="ab-${id}">${q}</label>
           <textarea class="field" id="ab-${id}" data-ab="${id}" rows="2" maxlength="500">${esc(a[id] || "")}</textarea></div>`).join("")}
         <button class="btn accent" id="ab-done" ${abComplete(a) ? "" : "disabled"} ${a.done ? "hidden" : ""}>Tag abschließen (+10 %)</button>

@@ -58,3 +58,4 @@ select.field { appearance: auto; }
 #s-routines { margin-bottom: 10px; }
 .ab-show .rt-ok { color: var(--ac); }
 .ab-show .rt-no { color: var(--fg3); }
+.tabs2 { display: flex; } .tabs2 button { flex: 1; padding-left: 4px; padding-right: 4px; } .tabs2 button[hidden] { display: none; }

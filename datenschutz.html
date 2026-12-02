@@ -78,7 +78,7 @@
   <h2>8. Deine Rechte</h2>
   <p>Du kannst jederzeit Auskunft verlangen, Daten berichtigen oder löschen lassen, die Verarbeitung einschränken lassen und deine Daten in einem gängigen Format erhalten. Du kannst deine <b>Einwilligung jederzeit widerrufen</b> – in der App unter <i>Einstellen</i> oder formlos per E-Mail. Der Widerruf gilt für die Zukunft. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
 
-  <a class="back" href="./" onclick="if (history.length > 1) { history.back(); return false; }">← zurück zur App</a>
+  <a class="back" id="back" href="./">← zurück zur App</a>
 </main>
 <script src="legal.js"></script>
 <script>
@@ -89,6 +89,9 @@
     else el.textContent = el.dataset.l === "version" ? new Date(v).toLocaleDateString("de-DE") : v;
   });
   document.getElementById("todo").hidden = L.ready;
+  // Zurück: in die eigene Klienten-Ansicht, falls dieses Gerät einen Zugang hat
+  try { const tk = localStorage.getItem("me.client.token"); if (tk) document.getElementById("back").href = "client.html?k=" + encodeURIComponent(tk); } catch (e) {}
+  document.getElementById("back").addEventListener("click", ev => { if (history.length > 1 && document.referrer.startsWith(location.origin)) { ev.preventDefault(); history.back(); } });
 </script>
 </body>
 </html>

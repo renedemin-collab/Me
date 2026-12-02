@@ -382,3 +382,18 @@ a.btn { text-decoration: none; color: inherit; } a.btn.accent { color: var(--nav
 /* Nie seitlich verschiebbar */
 html, body { overflow-x: hidden; }
 @supports (overflow: clip) { html, body { overflow-x: clip; } }
+
+/* Startseite ohne Zugang: nach dem persönlichen Link fragen (statt der eigenen me-Oberfläche) */
+.link-gate { display: none; }
+html.need-link .link-gate { display: grid; place-items: center; position: fixed; inset: 0; z-index: 100; background: #0c0c0c; padding: 20px; }
+html.need-link body > :not(.link-gate):not(script) { display: none !important; }
+.lg-card { max-width: 420px; width: 100%; display: grid; gap: 12px; color: #ece6dd; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.lg-logo { font: 600 34px/1 Georgia, serif; }
+.lg-logo span { color: #C4161C; }
+.lg-logo small { font: 400 14px "Patua One", Georgia, serif; color: #a99f92; }
+.lg-card h2 { margin: 8px 0 0; font: 600 24px Georgia, serif; }
+.lg-card p { margin: 0; color: #c9bfb2; }
+.lg-card input { width: 100%; padding: 13px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: #1a1815; color: #fff; font-size: 16px; }
+#lg-go { padding: 13px; border-radius: 12px; border: 0; background: #C4161C; color: #fff; font-weight: 700; font-size: 16px; }
+.lg-err { color: #f0a0a0 !important; font-size: 14px; }
+.lg-own { margin-top: 18px; background: none; border: 0; color: #8f8578; font-size: 14px; text-decoration: underline; }

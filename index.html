@@ -15,10 +15,43 @@
 <link rel="stylesheet" href="tag.css">
 <script>
   // Auf dem Handy eines Klienten: direkt in die Klienten-Ansicht
-  try { if (localStorage.getItem("me.client.token")) location.replace("client.html"); } catch (e) {}
+  try {
+    const tk = localStorage.getItem("me.client.token") || new URLSearchParams(location.search).get("k");
+    if (tk) location.replace("client.html?k=" + encodeURIComponent(tk));
+    else {
+      // Eigenes me nur auf Geräten, die es schon nutzen (≥ 3 Tage Einträge) oder bewusst freigeschaltet sind – sonst nach dem persönlichen Link fragen
+      let n = 0; try { n = Object.keys((JSON.parse(localStorage.getItem("me.v1")) || {}).days || {}).length; } catch (e) {}
+      if (n < 3 && localStorage.getItem("me.owner") !== "1") document.documentElement.classList.add("need-link");
+      else localStorage.setItem("me.owner", "1");
+    }
+  } catch (e) {}
 </script>
 </head>
 <body>
+<div class="link-gate" id="link-gate">
+  <div class="lg-card">
+    <div class="lg-logo">me<span>.</span> <small>by sysSport</small></div>
+    <h2>Willkommen!</h2>
+    <p>Bitte öffne den <b>persönlichen Link</b>, den du von deinem Coach bekommen hast – oder füge ihn hier ein:</p>
+    <input id="lg-input" placeholder="Link oder Zugangscode einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="lg-go">Weiter</button>
+    <p class="lg-err" id="lg-err" hidden>Das sieht nicht wie ein me-Link aus.</p>
+    <button class="lg-own" id="lg-own">Ich nutze me ohne Coach</button>
+  </div>
+</div>
+<script>
+  (function () {
+    const go = () => {
+      const v = document.getElementById("lg-input").value.trim();
+      const m = v.match(/[?#&]k=([0-9a-f]{20,})/i) || v.match(/^([0-9a-f]{20,})$/i);
+      if (!m) { document.getElementById("lg-err").hidden = false; return; }
+      location.replace("client.html?k=" + m[1]);
+    };
+    document.getElementById("lg-go").onclick = go;
+    document.getElementById("lg-input").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    document.getElementById("lg-own").onclick = () => { try { localStorage.setItem("me.owner", "1"); } catch (e) {} document.documentElement.classList.remove("need-link"); };
+  })();
+</script>
 
 <!-- Leuchtturm: Bild + Lichtschichten, gemeinsam skaliert, damit die Lampe immer an der richtigen Stelle sitzt -->
 <div class="scene" id="scene" aria-hidden="true" data-sky="0">

@@ -29,8 +29,13 @@ if (!coach && token) {
   const mf = { name: "me", short_name: "me", start_url: abs("client.html?k=" + encodeURIComponent(token)), scope: abs("./"), id: abs("client.html"),
     display: "standalone", background_color: "#0c0c0c", theme_color: "#0c0c0c", lang: "de",
     icons: [{ src: abs("icons/icon-192.png"), sizes: "192x192", type: "image/png" }, { src: abs("icons/icon-512.png"), sizes: "512x512", type: "image/png" }, { src: abs("icons/icon-maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" }] };
-  const link = document.querySelector('link[rel="manifest"]');
-  if (link) link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(mf));
+  // Nur für Android/Chrome. Auf dem iPhone bewusst KEIN Manifest: Safari nimmt dann die aktuelle Adresse (mit ?k=) als Start.
+  const isApple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!isApple) {
+    const link = document.createElement("link"); link.rel = "manifest";
+    link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(mf));
+    document.head.appendChild(link);
+  }
 }
 
 async function rpc(fn, body) {

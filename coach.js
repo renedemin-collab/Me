@@ -345,7 +345,7 @@ function renderZugang() {
   $("#c-link").value = linkFor(c);
   $("#c-minor").setAttribute("aria-checked", !!c.minor);
   $("#c-consent").textContent = consentText(c);
-  $("#c-invite").value = shareText(c) + " " + linkFor(c);
+  $("#c-invite").value = shareText(c, linkFor(c));
   $("#c-name").value = c.name; $("#c-note").value = c.note || "";
   $("#c-scene").innerHTML = SCENES.map(s => `<option value="${s.id}" ${c.scene === s.id ? "selected" : ""}>${s.name}</option>`).join("");
   renderThemes();
@@ -497,11 +497,12 @@ $("#btn-copy").onclick = async () => {
   catch (e) { $("#c-link").select(); toast("Link markiert – jetzt kopieren"); }
 };
 // Teilen-Text: an den Klienten oder (minderjährig) an die Eltern, mit Datenschutz-Link
-function shareText(c) {
+function shareText(c, url) {
+  // Persönlicher Link zuerst (der Datenschutz-Link darunter führt nicht in die eigene Ansicht)
   const ds = new URL("datenschutz.html", location.href).href, first = c.name.trim().split(" ")[0];
   return c.minor
-    ? `Hallo! Hier ist der persönliche Zugang zur App „me“ für ${first}. Bitte den Link auf ${first}s Handy öffnen – beim ersten Öffnen bestätigt ein Elternteil kurz die Einwilligung zum Datenschutz. Danach „Zum Startbildschirm hinzufügen“.\n\nDatenschutzhinweise: ${ds}\n\nZugang:`
-    : `Hi ${first}! Hier ist dein persönlicher Zugang zu „me“. Einmal öffnen, kurz die Einwilligung zum Datenschutz bestätigen und zum Startbildschirm hinzufügen.\n\nDatenschutzhinweise: ${ds}\n\nDein Zugang:`;
+    ? `Hallo! Hier ist der persönliche Zugang zur App „me“ für ${first}:\n\n👉 ${url}\n\nBitte genau diesen Link auf ${first}s Handy öffnen (iPhone: in Safari) – beim ersten Öffnen bestätigt ein Elternteil kurz die Einwilligung zum Datenschutz. Danach „Zum Home-Bildschirm“ hinzufügen.\n\nDatenschutzhinweise zum Nachlesen: ${ds}`
+    : `Hi ${first}! Hier ist dein persönlicher Zugang zu „me“:\n\n👉 ${url}\n\nGenau diesen Link öffnen (iPhone: in Safari), kurz die Einwilligung zum Datenschutz bestätigen und dann „Zum Home-Bildschirm“ hinzufügen.\n\nDatenschutzhinweise zum Nachlesen: ${ds}`;
 }
 $("#btn-copy-invite").onclick = async () => {
   const t = $("#c-invite"), text = t.value;
@@ -510,8 +511,8 @@ $("#btn-copy-invite").onclick = async () => {
 };
 $("#btn-share").onclick = async () => {
   const c = cur(), url = linkFor(c);
-  if (navigator.share) { try { await navigator.share({ title: "me", text: shareText(c), url }); } catch (e) {} }
-  else { try { await navigator.clipboard.writeText(shareText(c) + " " + url); toast("Text mit Link kopiert"); } catch (e) { $("#btn-copy").click(); } }
+  if (navigator.share) { try { await navigator.share({ title: "me", text: shareText(c, url) }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(shareText(c, url)); toast("Text mit Link kopiert"); } catch (e) { $("#btn-copy").click(); } }
 };
 $("#c-minor").onclick = () => { patch({ minor: !cur().minor }, true); renderZugang(); };
 function consentText(c) {

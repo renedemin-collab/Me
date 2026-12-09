@@ -462,3 +462,7 @@ html { touch-action: pan-y pinch-zoom; }
 .ios-install ol { margin: 0 0 6px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--fg2); }
 .ios-install b { color: var(--fg); }
 .ios-share { display: inline-flex; vertical-align: -3px; color: #4aa3ff; }
+
+.owner-bar { position: sticky; top: 0; z-index: 60; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px; background: #3a2f00; color: #ffe08a; font-size: 14px; }
+.owner-bar a { color: #fff; font-weight: 700; text-decoration: none; }

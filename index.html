@@ -16,13 +16,18 @@
 <script>
   // Auf dem Handy eines Klienten: direkt in die Klienten-Ansicht
   try {
-    const tk = localStorage.getItem("me.client.token") || new URLSearchParams(location.search).get("k");
-    if (tk) location.replace("client.html?k=" + encodeURIComponent(tk));
-    else {
-      // Eigenes me nur auf Geräten, die es schon nutzen (≥ 3 Tage Einträge) oder bewusst freigeschaltet sind – sonst nach dem persönlichen Link fragen
-      let n = 0; try { n = Object.keys((JSON.parse(localStorage.getItem("me.v1")) || {}).days || {}).length; } catch (e) {}
-      if (n < 3 && localStorage.getItem("me.owner") !== "1") document.documentElement.classList.add("need-link");
-      else localStorage.setItem("me.owner", "1");
+    // Gerät mit eigenem me (≥ 3 Tage Einträge oder bewusst freigeschaltet) bleibt immer in der eigenen Ansicht –
+    // ein dort gespeicherter Klienten-Zugang (z. B. vom Testen eines Links) wird ignoriert und entfernt.
+    let n = 0; try { n = Object.keys((JSON.parse(localStorage.getItem("me.v1")) || {}).days || {}).length; } catch (e) {}
+    const owner = n >= 3 || localStorage.getItem("me.owner") === "1";
+    const urlK = new URLSearchParams(location.search).get("k");
+    if (owner && !urlK) {
+      localStorage.setItem("me.owner", "1");
+      localStorage.removeItem("me.client.token"); localStorage.removeItem("me.client.data");
+    } else {
+      const tk = urlK || localStorage.getItem("me.client.token");
+      if (tk) location.replace("client.html?k=" + encodeURIComponent(tk));
+      else document.documentElement.classList.add("need-link");
     }
   } catch (e) {}
 </script>

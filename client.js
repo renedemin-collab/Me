@@ -14,12 +14,18 @@ const $ = s => document.querySelector(s);
 const hash = new URLSearchParams(location.hash.slice(1));
 const coach = hash.get("coach") === "1" || hash.get("preview") === "1";
 const clientId = hash.get("c") || "";
-// Coach: Daten nur für diese Sitzung (Tab) merken
-const store = coach ? sessionStorage : localStorage;
+// Gerät mit eigenem me (Coach-Handy): ein geöffneter Klienten-Link wird nicht dauerhaft gespeichert
+const ownerDevice = (() => { try {
+  if (localStorage.getItem("me.owner") === "1") return true;
+  return Object.keys((JSON.parse(localStorage.getItem("me.v1")) || {}).days || {}).length >= 3;
+} catch (e) { return false; } })();
+// Coach (und eigenes Gerät): Daten nur für diese Sitzung (Tab) merken
+const store = (coach || ownerDevice) ? sessionStorage : localStorage;
 if (coach && hash.get("k")) sessionStorage.setItem(TOKEN_KEY, hash.get("k"));
 // Zugang auch aus ?k=… (so startet die App vom iPhone-Home-Bildschirm, die einen eigenen Speicher hat)
 let token = hash.get("k") || new URLSearchParams(location.search).get("k");
-if (token && !coach) { localStorage.setItem(TOKEN_KEY, token); }
+if (token && !coach) store.setItem(TOKEN_KEY, token);
+if (ownerDevice && !coach) { try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(DATA_KEY); } catch (e) {} }
 if (!token) token = store.getItem(TOKEN_KEY);
 // Klient: Zugang sichtbar in der Adresse behalten (?k=…), damit „Zum Home-Bildschirm“ ihn mitnimmt. Coach: Adresse bleibt wie sie ist.
 if (!coach && token) history.replaceState(null, "", location.pathname + "?k=" + encodeURIComponent(token));
@@ -747,3 +753,11 @@ $("#coach-ab").onclick = () => {
 };
 
 $("#ios-hide").onclick = () => { try { localStorage.setItem("me.ios.hint", "x"); } catch (e) {} renderInstall(); };
+
+// Auf dem eigenen Gerät: Hinweis + Weg zurück in die eigene me
+if (ownerDevice && !coach && token) {
+  const bar = document.createElement("div");
+  bar.className = "owner-bar";
+  bar.innerHTML = '<span>Klienten-Link geöffnet</span><a href="./">← Zu meiner me</a>';
+  document.body.prepend(bar);
+}

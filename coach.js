@@ -15,6 +15,7 @@ try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) {}
 function setSession(s) {
   session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + (s.expires_in || 3600) * 1000 } : null;
   if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session)); else localStorage.removeItem(SESSION_KEY);
+  if (session) try { localStorage.setItem("me.coachdev", "1"); } catch (e) {}
 }
 async function auth(grant, body) {
   const r = await fetch(`${BASE}/auth/v1/token?grant_type=${grant}`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });

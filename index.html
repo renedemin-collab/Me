@@ -16,19 +16,14 @@
 <script>
   // Auf dem Handy eines Klienten: direkt in die Klienten-Ansicht
   try {
-    // Gerät mit eigenem me (≥ 3 Tage Einträge oder bewusst freigeschaltet) bleibt immer in der eigenen Ansicht –
-    // ein dort gespeicherter Klienten-Zugang (z. B. vom Testen eines Links) wird ignoriert und entfernt.
-    let n = 0; try { n = Object.keys((JSON.parse(localStorage.getItem("me.v1")) || {}).days || {}).length; } catch (e) {}
-    const owner = n >= 3 || localStorage.getItem("me.owner") === "1";
+    // Die eigene me-Ansicht gibt es nur auf dem Coach-Gerät (dort wurde „Klienten verwalten“ angemeldet).
+    // Jedes andere Gerät landet in der Klienten-Ansicht oder wird nach dem persönlichen Link gefragt.
+    const coachDev = localStorage.getItem("me.coachdev") === "1" || !!localStorage.getItem("me.coach.session");
     const urlK = new URLSearchParams(location.search).get("k");
-    if (owner && !urlK) {
-      localStorage.setItem("me.owner", "1");
-      localStorage.removeItem("me.client.token"); localStorage.removeItem("me.client.data");
-    } else {
-      const tk = urlK || localStorage.getItem("me.client.token");
-      if (tk) location.replace("client.html?k=" + encodeURIComponent(tk));
-      else document.documentElement.classList.add("need-link");
-    }
+    const tk = urlK || localStorage.getItem("me.client.token");
+    if (urlK || (tk && !coachDev)) location.replace("client.html?k=" + encodeURIComponent(tk));
+    else if (coachDev) { localStorage.setItem("me.coachdev", "1"); localStorage.removeItem("me.client.token"); localStorage.removeItem("me.client.data"); }
+    else document.documentElement.classList.add("need-link");
   } catch (e) {}
 </script>
 </head>
@@ -41,7 +36,7 @@
     <input id="lg-input" placeholder="Link oder Zugangscode einfügen" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button id="lg-go">Weiter</button>
     <p class="lg-err" id="lg-err" hidden>Das sieht nicht wie ein me-Link aus.</p>
-    <button class="lg-own" id="lg-own">Ich nutze me ohne Coach</button>
+    <a class="lg-own" href="coach.html">Coach? Hier anmelden</a>
   </div>
 </div>
 <script>
@@ -54,7 +49,6 @@
     };
     document.getElementById("lg-go").onclick = go;
     document.getElementById("lg-input").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
-    document.getElementById("lg-own").onclick = () => { try { localStorage.setItem("me.owner", "1"); } catch (e) {} document.documentElement.classList.remove("need-link"); };
   })();
 </script>
 

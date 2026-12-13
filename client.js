@@ -16,8 +16,7 @@ const coach = hash.get("coach") === "1" || hash.get("preview") === "1";
 const clientId = hash.get("c") || "";
 // Gerät mit eigenem me (Coach-Handy): ein geöffneter Klienten-Link wird nicht dauerhaft gespeichert
 const ownerDevice = (() => { try {
-  if (localStorage.getItem("me.owner") === "1") return true;
-  return Object.keys((JSON.parse(localStorage.getItem("me.v1")) || {}).days || {}).length >= 3;
+  return localStorage.getItem("me.coachdev") === "1" || !!localStorage.getItem("me.coach.session");
 } catch (e) { return false; } })();
 // Coach (und eigenes Gerät): Daten nur für diese Sitzung (Tab) merken
 const store = (coach || ownerDevice) ? sessionStorage : localStorage;

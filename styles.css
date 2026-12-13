@@ -396,4 +396,4 @@ html.need-link body > :not(.link-gate):not(script) { display: none !important; }
 .lg-card input { width: 100%; padding: 13px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: #1a1815; color: #fff; font-size: 16px; }
 #lg-go { padding: 13px; border-radius: 12px; border: 0; background: #C4161C; color: #fff; font-weight: 700; font-size: 16px; }
 .lg-err { color: #f0a0a0 !important; font-size: 14px; }
-.lg-own { margin-top: 18px; background: none; border: 0; color: #8f8578; font-size: 14px; text-decoration: underline; }
+.lg-own { display: block; text-align: center; margin-top: 18px; background: none; border: 0; color: #8f8578; font-size: 14px; text-decoration: underline; }

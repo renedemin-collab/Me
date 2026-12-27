@@ -501,7 +501,9 @@ $("#btn-wall-copy").onclick = async () => {
   try { await navigator.clipboard.writeText(wallUrl(reg)); toast("Adresse kopiert"); }
   catch (e) { prompt("Adresse kopieren:", wallUrl(reg)); }
 };
-$("#wall-motto").onchange = () => syncWall();
+// Häkchen „Motto aufs Bild“ auf dem Gerät merken (sonst ist es nach jedem Neustart wieder an)
+try { const m = localStorage.getItem("me.wall.motto"); if (m != null) $("#wall-motto").checked = m === "1"; } catch (e) {}
+$("#wall-motto").onchange = () => { try { localStorage.setItem("me.wall.motto", $("#wall-motto").checked ? "1" : "0"); } catch (e) {} syncWall(); };
 renderWall();
 $("#btn-wall").onclick = async () => {
   const btn = $("#btn-wall"); btn.disabled = true; btn.textContent = "Wird erstellt …";
